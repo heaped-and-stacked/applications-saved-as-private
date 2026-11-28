@@ -56,14 +56,14 @@ Upcoming rounds are first, the nearest first, then rounds that are not planned. 
 | Note | Date, text. |
 | Close application | Result, closed date. |
 | Close as Rejected | Shows after a round is saved as Failed. Close as Rejected or Keep open. |
-| Welcome | First visit only: what ASAP is, where the data is, Add application, Upload. |
+| Welcome | First visit to an empty ASAP: what ASAP is, where the data is. Add application or Close. |
 | Conflict, Account switch, Sign out | See [Model: Sync](model.md#sync). |
 
 Empty lists show "No active applications.", "No upcoming rounds." (Upcoming on), "No rounds yet." or "No notes yet.". An empty Closed list is hidden.
 
 ## Steps
 
-**First visit:** Welcome → Add application, Upload, or Sign in with Google → Home.
+**First visit:** Welcome → Add application, or Close → Home. The text names Upload and Sign in with Google.
 
 **Add an application:** Add application → fill in → Save → application page. The application is at the top of Active.
 

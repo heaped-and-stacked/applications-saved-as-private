@@ -10,11 +10,13 @@ export interface Prefs {
   /** Home shows only applications with an upcoming round. */
   upcomingOnly: boolean;
   listingOpen: boolean;
+  /** The welcome pop-up was shown. */
+  welcomed: boolean;
   /** Light or dark. Empty follows the system setting. */
   theme: '' | 'light' | 'dark';
 }
 
-const DEFAULTS: Prefs = { calendarView: 'week', closedOpen: false, upcomingOnly: false, listingOpen: false, theme: '' };
+const DEFAULTS: Prefs = { calendarView: 'week', closedOpen: false, upcomingOnly: false, listingOpen: false, welcomed: false, theme: '' };
 
 export function loadPrefs(): Prefs {
   try {

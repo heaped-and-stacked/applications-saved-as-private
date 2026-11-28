@@ -2,7 +2,7 @@ import { For, Show } from 'solid-js';
 import { noEnterSubmit } from '../forms';
 import type { JSX } from '@solidjs/web';
 import { OUTCOME_LABELS, ROUND_TYPE_LABELS, type Outcome, type Round, type RoundType } from '../data/model';
-import { fromLocalInput, toLocalInput } from '../format';
+import { fromDayTime, toDayInput, toTimeInput } from '../format';
 
 export type RoundFields = Omit<Round, 'id'>;
 
@@ -28,7 +28,7 @@ export default function RoundForm(props: Props) {
     const score = (name: string) => (value(name) ? Number(value(name)) : null);
     props.onSave({
       type: value('type') as RoundType,
-      at: fromLocalInput(value('at')),
+      at: fromDayTime(value('day'), value('time')),
       outcome: value('outcome') as Outcome,
       felt: score('felt'),
       difficulty: score('difficulty'),
@@ -47,8 +47,12 @@ export default function RoundForm(props: Props) {
           </select>
         </label>
         <label>
-          When
-          <input name="at" type="datetime-local" value={toLocalInput(props.round?.at ?? null)} />
+          Day
+          <input name="day" type="date" value={toDayInput(props.round?.at ?? null)} />
+        </label>
+        <label>
+          Time
+          <input name="time" type="time" value={props.round?.at ? toTimeInput(props.round.at) : '10:00'} />
         </label>
         <label>
           Outcome

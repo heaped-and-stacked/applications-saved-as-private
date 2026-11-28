@@ -1,6 +1,7 @@
 import { createMemo, createSignal, For, onSettled, Show, useContext } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import ApplicationDialog from '../components/ApplicationDialog';
+import Modal from '../components/Modal';
 import Calendar from '../components/Calendar';
 import ProgressBar from '../components/ProgressBar';
 import { appColor } from '../data/color';
@@ -20,6 +21,13 @@ export default function Home() {
   const data = useContext(DataContext);
   const navigate = useNavigate();
   const [adding, setAdding] = createSignal(false);
+  // The first visit to an empty ASAP shows what it is, once.
+  const [welcome, setWelcome] = createSignal(!loadPrefs().welcomed && data.doc.applications.length === 0);
+  function closeWelcome(add: boolean) {
+    savePref('welcomed', true);
+    setWelcome(false);
+    if (add) setAdding(true);
+  }
 
   // The current time, refreshed every minute, so lines like "within 48 hours"
   // stay true while the page is open.
@@ -110,6 +118,27 @@ export default function Home() {
       </section>
 
       <Calendar applications={data.doc.applications} now={now()} />
+
+      <Show when={welcome()}>
+        <Modal title="ASAP" onClose={() => closeWelcome(false)}>
+          <div class="form">
+            <p>ASAP records your job applications, their rounds, debriefs and notes.</p>
+            <p>
+              Your data is in this browser. Download saves it as a file, and Upload loads a file. Sign in with Google
+              to keep a copy in your own Google Drive and use it on other devices.
+            </p>
+            <div class="form-actions">
+              <span class="spacer" />
+              <button type="button" onClick={() => closeWelcome(false)}>
+                Close
+              </button>
+              <button type="button" class="primary" onClick={() => closeWelcome(true)}>
+                Add application
+              </button>
+            </div>
+          </div>
+        </Modal>
+      </Show>
 
       <Show when={adding()}>
         <ApplicationDialog onClose={() => setAdding(false)} onSaved={(id) => navigate(`/applications/${id}`)} />

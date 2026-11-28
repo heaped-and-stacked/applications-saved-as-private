@@ -2,7 +2,7 @@ import { createMemo, createSignal, For, Show, useContext } from 'solid-js';
 import Modal from './Modal';
 import RoundForm, { type RoundFields } from './RoundForm';
 import { DataContext } from '../data/store';
-import { newId, OUTCOME_LABELS, ROUND_TYPE_LABELS, type Application, type Round } from '../data/model';
+import { newId, today, OUTCOME_LABELS, ROUND_TYPE_LABELS, type Application, type Round } from '../data/model';
 import { formatDateTime } from '../format';
 import { splitRounds } from '../data/upcoming';
 
@@ -28,8 +28,13 @@ export default function Rounds(props: { application: Application }) {
   // The round being edited, when the pop-up is open for one.
   const editingRound = () => props.application.rounds.find((r) => r.id === editing());
 
+  // True after a round becomes Failed while the application is active.
+  const [offerClose, setOfferClose] = createSignal(false);
+
   function save(fields: RoundFields) {
     const id = editing();
+    const before = props.application.rounds.find((r) => r.id === id);
+    if (fields.outcome === 'failed' && before?.outcome !== 'failed' && props.application.result === '') setOfferClose(true);
     change((app) => {
       const target = app.rounds.find((r) => r.id === id);
       if (target) Object.assign(target, fields);
@@ -60,6 +65,33 @@ export default function Rounds(props: { application: Application }) {
             <For each={rounds().past}>{(round) => <RoundView round={round} onEdit={() => setEditing(round.id)} />}</For>
           </div>
         </Show>
+      </Show>
+
+      <Show when={offerClose()}>
+        <Modal title="Round failed" onClose={() => setOfferClose(false)}>
+          <div class="form">
+            <p>The application is still active. It can close now with the result Rejected.</p>
+            <div class="form-actions">
+              <span class="spacer" />
+              <button type="button" onClick={() => setOfferClose(false)}>
+                Keep open
+              </button>
+              <button
+                type="button"
+                class="primary"
+                onClick={() => {
+                  change((app) => {
+                    app.result = 'rejected';
+                    app.closedDate = today();
+                  });
+                  setOfferClose(false);
+                }}
+              >
+                Close as Rejected
+              </button>
+            </div>
+          </div>
+        </Modal>
       </Show>
 
       <Show when={editing()}>
