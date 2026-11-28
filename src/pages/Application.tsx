@@ -60,6 +60,9 @@ function Details(props: { application: Application }) {
 
   return (
     <div class="app-page">
+      <a class="back" href="/">
+        ← Home
+      </a>
       <header class="app-header card" style={{ '--app': appColor(props.application) }}>
         <div class="app-header-top">
           <div class="app-header-text">
@@ -69,7 +72,7 @@ function Details(props: { application: Application }) {
               <Show when={props.application.location}>
                 <li>{props.application.location}</li>
               </Show>
-              <Show when={props.application.workMode}>
+              <Show when={props.application.workMode && !sameWords(props.application.location, WORK_MODE_LABELS[props.application.workMode])}>
                 <li>{WORK_MODE_LABELS[props.application.workMode]}</li>
               </Show>
               <Show when={props.application.appliedDate}>
@@ -99,7 +102,7 @@ function Details(props: { application: Application }) {
               when={props.application.result}
               fallback={
                 <button type="button" onClick={() => setDialog('close')}>
-                  Close
+                  Close application…
                 </button>
               }
             >
@@ -204,4 +207,9 @@ function NotFound() {
       </p>
     </>
   );
+}
+
+/** True when the location already says the work mode, as in "Remote (EU)" and Remote. */
+function sameWords(location: string, workMode: string): boolean {
+  return location.toLowerCase().includes(workMode.toLowerCase());
 }

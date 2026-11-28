@@ -11,9 +11,11 @@ import type { Application } from './model';
 // so a reused color never appears twice. An application keeps its slot, unless
 // it reopens while another active application has taken it.
 const GOLDEN_ANGLE = 137.508;
+/** The hue of slot 0: green, so the first application is not red, which reads like an error. */
+const START_HUE = 150;
 
 export function slotColor(slot: number): string {
-  return `hsl(${(slot * GOLDEN_ANGLE) % 360} 60% var(--app-l${slot % 3}))`;
+  return `hsl(${(START_HUE + slot * GOLDEN_ANGLE) % 360} 60% var(--app-l${slot % 3}))`;
 }
 
 /** Closed applications are neutral grey: only active ones carry a color, so reused slots never show twice. */

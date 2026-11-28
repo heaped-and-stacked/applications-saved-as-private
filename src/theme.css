@@ -181,7 +181,7 @@ a.link:hover { text-decoration: underline; }
 .stat-label { color: var(--muted); font-size: 12px; font-weight: 550; }
 .stat-value { font-size: 28px; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stat-note { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.list { display: grid; gap: 8px; align-content: start; }
+.list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; min-width: 0; }
 .list-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .count { background: var(--raised); border-radius: 20px; padding: 0 7px; margin-left: 2px; }
 
@@ -189,14 +189,16 @@ a.link:hover { text-decoration: underline; }
   .home { grid-template-columns: minmax(0, 1fr); }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.column { display: grid; gap: 10px; align-content: start; }
+/* minmax(0, 1fr): long names shrink with an ellipsis, so the column never grows past the screen. */
+.column { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; min-width: 0; }
 .column-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.cards { display: grid; gap: 6px; }
+.cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .empty { color: var(--muted); padding: 24px 8px; text-align: center; }
 
 /* Each card carries its application's color: the bar on the left and the progress. */
 .app-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
   padding: 7px 10px 8px;
   background: var(--raised);
@@ -208,9 +210,9 @@ a.link:hover { text-decoration: underline; }
 .app-card:hover { border-color: var(--app, var(--accent)); transform: translateX(2px); }
 .app-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .app-card-name { display: flex; align-items: baseline; gap: 8px; min-width: 0; overflow: hidden; white-space: nowrap; }
-.app-card-name strong { font-size: 14px; flex: none; color: var(--app, var(--text)); }
+.app-card-name strong { font-size: 14px; flex: 0 0 auto; max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--app, var(--text)); }
 .pill { font-size: 11px; font-weight: 600; background: var(--bg); border-radius: 20px; padding: 2px 9px; flex: none; }
-.app-card-role { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+.app-card-role { color: var(--muted); font-size: 12px; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .app-card .progress { margin: 3px 0 0; }
 .app-card .progress span { height: 3px; }
 .app-card .progress span.on { background: var(--app, var(--accent)); }
@@ -232,6 +234,8 @@ a.link:hover { text-decoration: underline; }
   border-top: 1px solid var(--line-soft);
   font-size: 13px;
 }
+.closed-row > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.closed-row > :last-child { flex: none; }
 .closed-row:hover { color: var(--accent-hover); }
 .closed .more { margin-top: 8px; width: 100%; }
 
@@ -239,6 +243,8 @@ a.link:hover { text-decoration: underline; }
 .app-header { display: grid; gap: 16px; border-top: 3px solid var(--app, var(--accent)); }
 .app-header-top { display: flex; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
 .app-name { color: var(--app, var(--text)); }
+.back { justify-self: start; color: var(--muted); font-size: 13px; }
+.back:hover { color: var(--accent-hover); }
 .app-header-text { flex: 1; min-width: 200px; display: grid; gap: 2px; }
 .app-header-role { color: var(--muted); font-size: 15px; }
 .facts { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; color: var(--muted); }
@@ -439,7 +445,8 @@ button.quiet:hover { color: var(--text); }
   .calendar { display: flex; flex-direction: column; min-height: 0; }
   .week { flex: 1; display: flex; flex-direction: column; min-height: 0; }
   .week-body { flex: 1; height: auto; min-height: 360px; }
-  .month { flex: 1; grid-template-rows: auto; grid-auto-rows: minmax(70px, 1fr); }
+  /* Rows grow with their entries, and the month scrolls, so busy days stay readable. */
+  .month { flex: 1; grid-template-rows: auto; grid-auto-rows: minmax(min-content, 1fr); overflow-y: auto; align-content: start; }
 }
 
 /* Pop-up dialogs, such as writing a note. */

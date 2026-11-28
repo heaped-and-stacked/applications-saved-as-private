@@ -1,4 +1,5 @@
 import { createMemo, createSignal, For, Show, useContext } from 'solid-js';
+import { noEnterSubmit } from '../forms';
 import Modal from './Modal';
 import type { JSX } from '@solidjs/web';
 import { DataContext } from '../data/store';
@@ -90,7 +91,7 @@ function NoteDialog(props: {
 
   return (
     <Modal title={props.note ? 'Edit note' : 'Add note'} onClose={props.onClose}>
-      <form class="form" onSubmit={submit}>
+      <form class="form" onSubmit={submit} onKeyDown={noEnterSubmit}>
         <label>
           Date
           <input name="date" type="date" value={props.note?.date ?? today()} />
