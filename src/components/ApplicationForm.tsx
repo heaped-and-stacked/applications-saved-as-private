@@ -1,4 +1,5 @@
 import { createSignal, For, Show } from 'solid-js';
+import { noEnterSubmit } from '../forms';
 import type { JSX } from '@solidjs/web';
 import { EXTRA_SUGGESTIONS, WORK_MODE_LABELS, newId, today, type Application, type WorkMode } from '../data/model';
 
@@ -55,7 +56,7 @@ export default function ApplicationForm(props: Props) {
   };
 
   return (
-    <form class="form" onSubmit={submit}>
+    <form class="form" onSubmit={submit} onKeyDown={noEnterSubmit}>
       <div class="form-grid">
         <label>
           Company

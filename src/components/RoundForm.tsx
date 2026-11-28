@@ -1,4 +1,5 @@
 import { For, Show } from 'solid-js';
+import { noEnterSubmit } from '../forms';
 import type { JSX } from '@solidjs/web';
 import { OUTCOME_LABELS, ROUND_TYPE_LABELS, type Outcome, type Round, type RoundType } from '../data/model';
 import { fromLocalInput, toLocalInput } from '../format';
@@ -37,7 +38,7 @@ export default function RoundForm(props: Props) {
   };
 
   return (
-    <form class="form" onSubmit={submit}>
+    <form class="form" onSubmit={submit} onKeyDown={noEnterSubmit}>
       <div class="form-grid">
         <label>
           Type
