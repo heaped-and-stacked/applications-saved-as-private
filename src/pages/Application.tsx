@@ -47,12 +47,14 @@ function Details(props: { application: Application }) {
 
   function remove() {
     const { company, id } = props.application;
-    if (!window.confirm(`Delete ${company || 'this application'}, with its rounds and notes? This cannot be undone.`)) return;
+    if (!window.confirm(`Delete ${company || 'this application'}, with its rounds and notes?`)) return;
     // Remove it in place, so only lists that showed it update.
-    data.update((draft) => {
-      const index = draft.applications.findIndex((a) => a.id === id);
-      if (index >= 0) draft.applications.splice(index, 1);
-    });
+    data.withUndo(`Deleted ${company || 'the application'}.`, () =>
+      data.update((draft) => {
+        const index = draft.applications.findIndex((a) => a.id === id);
+        if (index >= 0) draft.applications.splice(index, 1);
+      }),
+    );
     navigate('/', { replace: true });
   }
 

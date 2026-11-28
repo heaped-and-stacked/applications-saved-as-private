@@ -53,6 +53,11 @@ function Notice() {
     <Show when={data.notice()}>
       <div class="notice" role="status">
         <p>{data.notice()}</p>
+        <Show when={data.canUndo()}>
+          <button type="button" onClick={() => data.undo()}>
+            Undo
+          </button>
+        </Show>
         <button type="button" onClick={() => data.setNotice('')}>
           OK
         </button>

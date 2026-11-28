@@ -18,13 +18,15 @@ export default function DataMenu() {
         `The ${plural(current, 'application')} here now will be replaced.`;
       // Nothing to lose when this browser has no applications yet.
       if (current > 0 && !window.confirm(question)) return;
-      data.replace(loaded);
-      if (loaded.readOnly) {
-        data.setNotice('This file is from a newer version of ASAP. You can look, but changes are not saved.');
-      } else if (loaded.converted) {
-        data.setNotice(`Imported ${plural(count, 'application')} from Job Hunt Command Center.`);
-      } else {
-        data.setNotice(`Loaded ${plural(count, 'application')} from ${file.name}.`);
+      const message = loaded.readOnly
+        ? 'This file is from a newer version of ASAP. You can look, but changes are not saved.'
+        : loaded.converted
+          ? `Imported ${plural(count, 'application')} from Job Hunt Command Center.`
+          : `Loaded ${plural(count, 'application')} from ${file.name}.`;
+      if (current > 0) data.withUndo(message, () => data.replace(loaded));
+      else {
+        data.replace(loaded);
+        data.setNotice(message);
       }
     } catch (error) {
       data.setNotice(error instanceof Error ? error.message : 'The file could not be read.');
