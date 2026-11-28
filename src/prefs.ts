@@ -7,12 +7,14 @@ const KEY = 'asap.prefs';
 export interface Prefs {
   calendarView: 'week' | 'month';
   closedOpen: boolean;
+  /** Home shows only applications with an upcoming round. */
+  upcomingOnly: boolean;
   listingOpen: boolean;
   /** Light or dark. Empty follows the system setting. */
   theme: '' | 'light' | 'dark';
 }
 
-const DEFAULTS: Prefs = { calendarView: 'week', closedOpen: false, listingOpen: false, theme: '' };
+const DEFAULTS: Prefs = { calendarView: 'week', closedOpen: false, upcomingOnly: false, listingOpen: false, theme: '' };
 
 export function loadPrefs(): Prefs {
   try {

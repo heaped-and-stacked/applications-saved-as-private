@@ -35,16 +35,17 @@ Contoso Bank                                Edit   Close application…
 Backend Engineer · Cluj-Napoca · Hybrid · applied 2 Nov
 Applied ── Screening ── [Technical] ── Offer
 
-Upcoming rounds                                          + Add round
+Rounds                                                   + Add round
+Upcoming
   Technical · Tue 1 Dec 14:00 · Pending
-Past rounds
+Past
   Screening · 10 Nov · Passed · felt 4/5
 Notes                                                     + Add note
   25 Nov  Prepare system design.
 ▸ Listing
 ```
 
-Upcoming rounds are first, the nearest first. Past rounds follow, the newest first. A closed application shows Reopen instead of Close application….
+Upcoming rounds are first, the nearest first, then rounds that are not planned. Past rounds follow, the newest first. A closed application shows Reopen instead of Close application….
 
 ## Pop-ups
 
@@ -58,7 +59,7 @@ Upcoming rounds are first, the nearest first. Past rounds follow, the newest fir
 | Welcome | First visit only: what ASAP is, where the data is, Add application, Upload. |
 | Conflict, Account switch, Sign out | See [Model: Sync](model.md#sync). |
 
-Empty lists show "No active applications.", "No rounds yet." or "No notes yet.". An empty Closed list is hidden.
+Empty lists show "No active applications.", "No upcoming rounds." (Upcoming on), "No rounds yet." or "No notes yet.". An empty Closed list is hidden.
 
 ## Steps
 
