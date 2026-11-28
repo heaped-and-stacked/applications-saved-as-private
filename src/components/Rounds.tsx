@@ -4,20 +4,15 @@ import RoundForm, { type RoundFields } from './RoundForm';
 import { DataContext } from '../data/store';
 import { newId, OUTCOME_LABELS, ROUND_TYPE_LABELS, type Application, type Round } from '../data/model';
 import { formatDateTime } from '../format';
+import { splitRounds } from '../data/upcoming';
 
-/** The rounds of one application, in date order, with their debriefs. */
+/** The rounds of one application with their debriefs: rounds to come first, then past rounds. */
 export default function Rounds(props: { application: Application }) {
   const data = useContext(DataContext);
   // Which pop-up is open: 'new', a round id, or none.
   const [editing, setEditing] = createSignal<string | null>(null);
 
-  // Dated rounds by date, then rounds without a date, in the order added.
-  const rounds = createMemo(() =>
-    [...props.application.rounds].sort((a, b) => {
-      if (a.at && b.at) return a.at.localeCompare(b.at);
-      return a.at ? -1 : b.at ? 1 : 0;
-    }),
-  );
+  const rounds = createMemo(() => splitRounds(props.application.rounds, new Date()));
 
   const change = (edit: (app: Application) => void) => data.updateApplication(props.application.id, edit);
 
@@ -52,11 +47,20 @@ export default function Rounds(props: { application: Application }) {
         </button>
       </div>
 
-      <div class="rounds">
-        <For each={rounds()} fallback={<p class="muted">No rounds yet.</p>}>
-          {(round) => <RoundView round={round} onEdit={() => setEditing(round.id)} />}
-        </For>
-      </div>
+      <Show when={props.application.rounds.length > 0} fallback={<p class="muted">No rounds yet.</p>}>
+        <Show when={rounds().coming.length > 0}>
+          <h3 class="rounds-head">Upcoming</h3>
+          <div class="rounds">
+            <For each={rounds().coming}>{(round) => <RoundView round={round} onEdit={() => setEditing(round.id)} />}</For>
+          </div>
+        </Show>
+        <Show when={rounds().past.length > 0}>
+          <h3 class="rounds-head">Past</h3>
+          <div class="rounds">
+            <For each={rounds().past}>{(round) => <RoundView round={round} onEdit={() => setEditing(round.id)} />}</For>
+          </div>
+        </Show>
+      </Show>
 
       <Show when={editing()}>
         <Modal title={editingRound() ? 'Edit round' : 'Add round'} onClose={() => setEditing(null)}>
@@ -77,7 +81,7 @@ function RoundView(props: { round: Round; onEdit: () => void }) {
     <article class={['round', { cancelled: props.round.outcome === 'cancelled' }]}>
       <div class="round-head">
         <strong>{ROUND_TYPE_LABELS[props.round.type]}</strong>
-        <span class="muted">{props.round.at ? formatDateTime(props.round.at) : 'No date yet'}</span>
+        <span class="muted">{props.round.at ? formatDateTime(props.round.at) : 'Not planned'}</span>
         <span class={['tag', props.round.outcome]}>{OUTCOME_LABELS[props.round.outcome]}</span>
         <span class="spacer" />
         <button type="button" onClick={() => props.onEdit()}>

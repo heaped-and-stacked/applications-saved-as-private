@@ -176,18 +176,16 @@ a.link:hover { text-decoration: underline; }
 .panel { background: var(--panel); border: 1px solid var(--line-soft); border-radius: var(--radius); padding: 14px; }
 
 /* The row of numbers above the list and the calendar. */
-.stats { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.stat { display: grid; background: var(--panel); border: 1px solid var(--line-soft); border-radius: var(--radius); padding: 12px 16px; min-width: 0; }
-.stat-label { color: var(--muted); font-size: 12px; font-weight: 550; }
-.stat-value { font-size: 28px; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.stat-note { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; min-width: 0; }
-.list-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.list-head { display: flex; align-items: center; gap: 8px; }
+.toggle[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+.situation.next { color: var(--text); }
+.rounds-head { font-size: 13px; color: var(--muted); font-weight: 600; margin: 4px 0 6px; }
+.rounds + .rounds-head { margin-top: 14px; }
 .count { background: var(--raised); border-radius: 20px; padding: 0 7px; margin-left: 2px; }
 
 @media (max-width: 1100px) {
   .home { grid-template-columns: minmax(0, 1fr); }
-  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 /* minmax(0, 1fr): long names shrink with an ellipsis, so the column never grows past the screen. */
 .column { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; min-width: 0; }
@@ -440,7 +438,7 @@ button.quiet:hover { color: var(--text); }
 @media (min-width: 1101px) {
   body:has(.home) { height: 100vh; overflow: hidden; }
   .page:has(> .home) { min-height: 0; }
-  .home { min-height: 0; height: 100%; align-items: stretch; grid-template-rows: auto minmax(0, 1fr); }
+  .home { min-height: 0; height: 100%; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
   .list { overflow-y: auto; }
   .calendar { display: flex; flex-direction: column; min-height: 0; }
   .week { flex: 1; display: flex; flex-direction: column; min-height: 0; }

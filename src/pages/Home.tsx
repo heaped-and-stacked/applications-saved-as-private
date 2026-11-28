@@ -8,7 +8,7 @@ import { DataContext } from '../data/store';
 import { RESULT_LABELS, ROUND_TYPE_LABELS, type Application } from '../data/model';
 import { assess } from '../data/situation';
 import { isOngoing, lastActivity, stageLabel } from '../data/stage';
-import { goneQuiet, nextRound, thisWeek } from '../data/stats';
+import { byNextRound, nextRoundOf } from '../data/upcoming';
 import { formatDateTime, formatDay } from '../format';
 import { loadPrefs, savePref } from '../prefs';
 import { situationText } from '../situationText';
@@ -39,63 +39,41 @@ export default function Home() {
   );
   const [shown, setShown] = createSignal(CLOSED_PAGE);
 
-  const next = createMemo(() => nextRound(data.doc.applications, now()));
-  const week = createMemo(() => thisWeek(data.doc.applications, now()));
-  const quiet = createMemo(() => goneQuiet(data.doc.applications, now()));
+  // Upcoming on: only applications with a round still to come, the soonest first.
+  const [upcomingOnly, setUpcomingOnly] = createSignal(loadPrefs().upcomingOnly);
+  const shownActive = createMemo(() => (upcomingOnly() ? byNextRound(active(), now()) : active()));
+  function toggleUpcoming() {
+    const next = !upcomingOnly();
+    setUpcomingOnly(next);
+    savePref('upcomingOnly', next);
+  }
 
   return (
     <div class="home">
-      <div class="stats">
-        <div class="stat">
-          <span class="stat-label">Active applications</span>
-          <span class="stat-value">{active().length}</span>
-          <span class="stat-note">{closed().length} closed</span>
-        </div>
-        <div class="stat">
-          <span class="stat-label">Next round</span>
-          <Show when={next()} fallback={<span class="stat-value">—</span>}>
-            {(n) => (
-              <>
-                <a
-                  class="stat-value"
-                  style={{ color: appColor(n().application) }}
-                  href={`/applications/${n().application.id}`}
-                >
-                  {n().application.company}
-                </a>
-                <span class="stat-note">
-                  {ROUND_TYPE_LABELS[n().round.type]}, {formatDateTime(n().round.at!)}
-                </span>
-              </>
-            )}
-          </Show>
-        </div>
-        <div class="stat">
-          <span class="stat-label">This week</span>
-          <span class="stat-value">{week().sent}</span>
-          <span class="stat-note">
-            {week().sent === 1 ? '1 application sent' : `${week().sent} applications sent`},{' '}
-            {week().held === 1 ? '1 round held' : `${week().held} rounds held`}
-          </span>
-        </div>
-        <div class="stat">
-          <span class="stat-label">Gone quiet</span>
-          <span class="stat-value">{quiet()}</span>
-          <span class="stat-note">no news for two weeks or more</span>
-        </div>
-      </div>
-
       <section class="panel list">
         <div class="list-head">
           <h2>
             Active <span class="count">{active().length}</span>
           </h2>
+          <button
+            type="button"
+            class="toggle small"
+            aria-pressed={upcomingOnly() ? 'true' : 'false'}
+            title="Show only applications with a round still to come, the soonest first."
+            onClick={toggleUpcoming}
+          >
+            Upcoming
+          </button>
+          <span class="spacer" />
           <button type="button" class="primary small" onClick={() => setAdding(true)}>
             + Add
           </button>
         </div>
         <div class="cards">
-          <For each={active()} fallback={<p class="empty">No active applications.</p>}>
+          <For
+            each={shownActive()}
+            fallback={<p class="empty">{upcomingOnly() ? 'No upcoming rounds.' : 'No active applications.'}</p>}
+          >
             {(application) => <Card application={application} now={now()} />}
           </For>
         </div>
@@ -146,7 +124,13 @@ function closedOn(application: Application): string {
 }
 
 function Card(props: { application: Application; now: Date }) {
-  const text = () => situationText(assess(props.application, props.now), props.application.appliedDate);
+  const assessment = () => assess(props.application, props.now);
+  const text = () => situationText(assessment(), props.application.appliedDate);
+  // The next round, when the line above is about something else.
+  const next = () => {
+    const round = nextRoundOf(props.application, props.now);
+    return round && round.id !== assessment().round?.id ? round : null;
+  };
   return (
     <a class="app-card" style={{ '--app': appColor(props.application) }} href={`/applications/${props.application.id}`}>
       <div class="app-card-top">
@@ -160,6 +144,13 @@ function Card(props: { application: Application; now: Date }) {
       <span class="situation" title={text().hint}>
         {text().line}
       </span>
+      <Show when={next()}>
+        {(round) => (
+          <span class="situation next">
+            Next: {ROUND_TYPE_LABELS[round().type]} · {formatDateTime(round().at!)}
+          </span>
+        )}
+      </Show>
     </a>
   );
 }
