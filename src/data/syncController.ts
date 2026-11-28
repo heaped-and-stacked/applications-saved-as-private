@@ -3,6 +3,7 @@
 import { createMemo, createSignal, onSettled } from 'solid-js';
 import { emptyDocument, readDocument, writeDocument } from './document';
 import { googleAuth, loadGoogle } from './google';
+import { differences, type Difference } from './diff';
 import type { AsapDocument } from './model';
 import { driveRemote, type RemoteFile } from './remote';
 import { hashText, hasLocalChanges, isAccountSwitch, keepLocal, keepRemote, NO_SYNC, sync, type Local, type SyncState } from './sync';
@@ -12,9 +13,10 @@ const KEY = 'asap.sync';
 export interface Conflict {
   file: RemoteFile;
   json: string;
-  /** What the Drive copy holds, to help the user choose. */
-  remote: { applications: number; savedAt: string };
-  local: { applications: number };
+  /** When the Drive copy was saved. */
+  savedAt: string;
+  /** The applications that differ, to help the user choose. */
+  differences: Difference[];
 }
 
 /** Someone signed in with a different account than the one whose data this browser holds. */
@@ -55,6 +57,10 @@ interface Deps {
   /** Empties the local copy (signing out with "remove the data"). */
   clear: () => void;
   notify: (message: string) => void;
+  /** Runs a change that replaces data, then offers Undo. */
+  withUndo: (message: string, change: () => void) => void;
+  /** Offers Undo back to the given JSON. */
+  offerUndo: (json: string, message: string) => void;
 }
 
 /** The content of a document, without the "saved at" stamp, as a short hash. */
@@ -99,7 +105,15 @@ export function createSync(deps: Deps): Sync {
       if (unsynced()) event.preventDefault();
     };
     window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
+    // Another tab synced or signed out: all tabs show the same state.
+    const shared = (event: StorageEvent) => {
+      if (event.key === KEY) setState(parseState(event.newValue));
+    };
+    window.addEventListener('storage', shared);
+    return () => {
+      window.removeEventListener('beforeunload', warn);
+      window.removeEventListener('storage', shared);
+    };
   });
 
   async function run(task: () => Promise<void>) {
@@ -123,7 +137,7 @@ export function createSync(deps: Deps): Sync {
     // Read everything first: the work below happens after the click, outside any tracking.
     let current = state();
     const copy = local();
-    const localCount = deps.doc().applications.length;
+    const localDoc = deps.doc();
     await run(async () => {
       const account = await remote.account();
       // This browser holds someone else's data: ask before anything moves.
@@ -135,12 +149,12 @@ export function createSync(deps: Deps): Sync {
         current = { ...NO_SYNC, account, owner: current.owner };
         save(current);
       }
-      await syncAs(account, current, copy, localCount);
+      await syncAs(account, current, copy, localDoc);
     });
   }
 
   /** One sync for `account`, from the given state and local copy. */
-  async function syncAs(account: string, current: SyncState, copy: Local, localCount: number) {
+  async function syncAs(account: string, current: SyncState, copy: Local, localDoc: AsapDocument) {
     const result = await sync(remote, current, copy, hashOfJson);
     const outcome = result.outcome;
     if (outcome.kind === 'conflict') {
@@ -148,8 +162,8 @@ export function createSync(deps: Deps): Sync {
       setConflict({
         file: outcome.file,
         json: outcome.json,
-        remote: { applications: remoteDoc.applications.length, savedAt: remoteDoc.savedAt },
-        local: { applications: localCount },
+        savedAt: remoteDoc.savedAt,
+        differences: differences(localDoc, remoteDoc),
       });
       return;
     }
@@ -174,11 +188,11 @@ export function createSync(deps: Deps): Sync {
       // Removing: the local copy becomes empty now, so build the empty copy
       // directly (in Solid 2, store reads lag writes until the update applies).
       const copy = choice === 'remove' ? emptyLocal() : local();
-      const localCount = choice === 'remove' ? 0 : deps.doc().applications.length;
+      const localDoc = choice === 'remove' ? emptyDocument() : deps.doc();
       if (choice === 'remove') deps.clear();
       const fresh: SyncState = { ...NO_SYNC, account: open.next, owner: open.next };
       save(fresh);
-      await run(() => syncAs(open.next, fresh, copy, localCount));
+      await run(() => syncAs(open.next, fresh, copy, localDoc));
     },
     cancelAccountSwitch: () => setAccountSwitch(null),
     signIn: syncNow,
@@ -191,8 +205,11 @@ export function createSync(deps: Deps): Sync {
       await run(async () => {
         if (keep === 'local') {
           save({ ...(await keepLocal(remote, current, open.file, copy)), owner: current.account });
+          deps.offerUndo(open.json, "Kept this browser's data. It replaced the copy in Google Drive.");
         } else {
-          deps.replace(open.json);
+          deps.withUndo("Loaded the data from Google Drive. It replaced this browser's copy.", () =>
+            deps.replace(open.json),
+          );
           save({ ...keepRemote(current, open.file, hashOfJson(open.json)), owner: current.account });
         }
         setConflict(null);
@@ -216,7 +233,15 @@ function emptyLocal(): Local {
 
 function loadState(): SyncState {
   try {
-    return { ...NO_SYNC, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+    return parseState(localStorage.getItem(KEY));
+  } catch {
+    return NO_SYNC;
+  }
+}
+
+function parseState(json: string | null): SyncState {
+  try {
+    return { ...NO_SYNC, ...JSON.parse(json ?? '{}') };
   } catch {
     return NO_SYNC;
   }

@@ -104,7 +104,6 @@ When the line is not about the next round and a next round exists, the card show
 |---|---|
 | `asap.document` | The document. Written after each change. |
 | `asap.document.broken` | A stored document that the app cannot read. Kept, not deleted. |
-| `asap.previous` | The copy before the last replace. Used for Undo. |
 | `asap.sync` | The sync state. |
 | `asap.prefs` | Calendar view, Upcoming toggle, Closed list open, listing open, theme. |
 
@@ -132,7 +131,7 @@ The sync state holds:
 
 The local copy has changes when its hash differs. Drive has changes when its version differs. When only one side changed, Sync copies it to the other side.
 
-- **Conflict:** a pop-up lists each application that is different, with what changed on each side (added, removed, details, rounds, notes, result). The user keeps one copy. The other copy goes to `asap.previous`, and a message with Undo shows.
+- **Conflict:** a pop-up lists each application that is different: in one copy only, or the parts that differ (details, rounds, notes, result). For each copy it shows the number of rounds and notes, the result, and the last edit time. The user keeps one copy. A message with Undo shows. Undo puts the other copy back in this browser. The copy for Undo is kept in memory until the message closes.
 - **Account switch:** if the account is not the one from the last sync, a pop-up asks to remove or keep the local data before the sync.
 - **Leave-page warning:** only in Not synced.
 - **Limit:** Drive has no conditional write. If two devices sync at the same moment, the last write wins.

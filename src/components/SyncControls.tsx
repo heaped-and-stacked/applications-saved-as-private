@@ -1,7 +1,9 @@
-import { createSignal, Show, useContext } from 'solid-js';
+import { createSignal, For, Show, useContext } from 'solid-js';
 import Modal from './Modal';
 import { DataContext } from '../data/store';
 import { formatDateTime } from '../format';
+import type { Difference, Part, Side } from '../data/diff';
+import { RESULT_LABELS } from '../data/model';
 
 /** Where the data lives, and the buttons to sign in, sync and sign out. */
 export default function SyncControls() {
@@ -105,22 +107,20 @@ export default function SyncControls() {
 
       <Show when={sync.conflict()}>
         {(conflict) => (
-          <Modal title="Changed on another device" onClose={() => sync.cancelConflict()}>
+          <Modal title="Changed in two places" onClose={() => sync.cancelConflict()}>
             <div class="form">
               <p>
-                Google Drive has changes from another device, and this browser has changes that are not in Drive. ASAP
-                doesn't merge them: pick the copy to keep. The other one is replaced.
+                Google Drive and this browser both have changes since the last sync. ASAP doesn't merge them. Keep one
+                copy. After that, Undo puts the other copy back.
               </p>
-              <ul class="conflict-sides">
-                <li>
-                  <strong>Google Drive</strong>: {count(conflict().remote.applications)}
-                  <Show when={conflict().remote.savedAt}>, saved {formatDateTime(conflict().remote.savedAt)}</Show>
-                </li>
-                <li>
-                  <strong>This browser</strong>: {count(conflict().local.applications)}
-                </li>
+              <Show when={conflict().savedAt}>
+                <p class="muted">Drive's copy was saved {formatDateTime(conflict().savedAt)}.</p>
+              </Show>
+              <ul class="conflict-list">
+                <For each={conflict().differences} fallback={<li class="muted">The applications are the same. Only their order or other data differs.</li>}>
+                  {(difference) => <DifferenceRow difference={difference} />}
+                </For>
               </ul>
-              <p class="muted">To be safe, Download keeps a copy of this browser's data first.</p>
               <div class="form-actions">
                 <button type="button" onClick={() => sync.cancelConflict()}>
                   Cancel
@@ -168,6 +168,41 @@ function SignOutDialog(props: { unsynced: boolean; onClose: () => void; onSignOu
   );
 }
 
-function count(n: number): string {
-  return n === 1 ? '1 application' : `${n} applications`;
+const PART_LABELS: Record<Part, string> = { details: 'details', rounds: 'rounds', notes: 'notes', result: 'result' };
+
+function DifferenceRow(props: { difference: Difference }) {
+  const summary = () => {
+    const d = props.difference;
+    if (!d.remote) return 'Only in this browser';
+    if (!d.local) return 'Only in Google Drive';
+    return `Different: ${d.parts.map((part) => PART_LABELS[part]).join(', ')}`;
+  };
+  return (
+    <li>
+      <strong>{props.difference.company || 'No company'}</strong>
+      <Show when={props.difference.role}> · {props.difference.role}</Show>
+      <span class="muted"> · {summary()}</span>
+      <dl class="conflict-sides">
+        <dt>This browser</dt>
+        <dd>{facts(props.difference.local)}</dd>
+        <dt>Drive</dt>
+        <dd>{facts(props.difference.remote)}</dd>
+      </dl>
+    </li>
+  );
+}
+
+function facts(side: Side | null): string {
+  if (!side) return '—';
+  const parts = [
+    plural(side.rounds, 'round'),
+    plural(side.notes, 'note'),
+    side.result ? RESULT_LABELS[side.result] : 'Active',
+  ];
+  if (side.updatedAt) parts.push(`edited ${formatDateTime(side.updatedAt)}`);
+  return parts.join(' · ');
+}
+
+function plural(n: number, word: string): string {
+  return `${n} ${word}${n === 1 ? '' : 's'}`;
 }

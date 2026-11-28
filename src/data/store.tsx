@@ -24,6 +24,12 @@ export interface Data {
   /** A message for the user, or empty. */
   notice: () => string;
   setNotice: (message: string) => void;
+  /** True while the notice offers Undo. */
+  canUndo: () => boolean;
+  /** Puts back the copy from before the last replace or delete. */
+  undo: () => void;
+  /** Runs a change that replaces or deletes data, then shows the message with Undo. */
+  withUndo: (message: string, change: () => void) => void;
   /** Changes the document. The function edits a draft in place. */
   update: (change: (draft: AsapDocument) => void) => void;
   /** Changes one application, found by id, and stamps it as updated. */
@@ -44,7 +50,22 @@ export function DataProvider(props: ParentProps) {
   // parts that read a field when that field changes.
   const [doc, setDoc] = createStore(start.loaded.document);
   const [readOnly, setReadOnly] = createSignal(start.loaded.readOnly);
-  const [notice, setNotice] = createSignal(start.notice);
+  const [notice, setNoticeText] = createSignal(start.notice);
+  // The copy from before the last replace or delete, while the notice offers Undo.
+  const [previous, setPrevious] = createSignal<{ copy: AsapDocument } | null>(null);
+
+  function setNotice(message: string) {
+    setPrevious(null);
+    setNoticeText(message);
+  }
+
+  function offerUndo(copy: AsapDocument, message: string) {
+    setNoticeText(message);
+    setPrevious({ copy });
+  }
+
+  /** A plain copy of the document now, that later changes don't touch. */
+  const copyNow = (): AsapDocument => structuredClone(snapshot(doc));
 
   // What was last saved or received, ignoring the savedAt stamp. Saving only
   // when this changes stops two open tabs from echoing saves back and forth.
@@ -90,11 +111,25 @@ export function DataProvider(props: ParentProps) {
     setDoc(() => loaded.document);
   }
 
+  function withUndo(message: string, change: () => void) {
+    const copy = copyNow();
+    change();
+    offerUndo(copy, message);
+  }
+
   const data: Data = {
     doc,
     readOnly,
     notice,
     setNotice,
+    canUndo: () => previous() !== null,
+    undo() {
+      const kept = previous();
+      if (!kept) return;
+      replace({ document: kept.copy, readOnly: false, converted: false });
+      setNotice('The data from before is back.');
+    },
+    withUndo,
     update,
     updateApplication: (id, change) =>
       update((draft) => {
@@ -110,6 +145,8 @@ export function DataProvider(props: ParentProps) {
       json: () => writeDocument(snapshot(doc)),
       readOnly,
       replace: (json) => replace(readDocument(JSON.parse(json))),
+      withUndo,
+      offerUndo: (json, message) => offerUndo(readDocument(JSON.parse(json)).document, message),
       clear: () => replace({ document: emptyDocument(), readOnly: false, converted: false }),
       notify: setNotice,
     }),
