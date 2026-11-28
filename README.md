@@ -67,7 +67,7 @@ The data format is versioned. New fields are only added, never renamed, and fiel
 
 ## Google Drive sync setup
 
-Drive sync needs an OAuth client ID from Google Cloud: a web client, with the Drive API enabled and only the `drive.file` scope. Put it in `googleClientId` in `src/site.ts`. It's not a secret. Without it, the Sign in button stays disabled and the app works offline.
+Drive sync needs an OAuth client ID from Google Cloud: a web client, with the Drive API enabled and only the `drive.file` scope. Add your site's address to the client's authorized JavaScript origins. Put the client ID in `googleClientId` in `src/site.ts`. The client ID is not a secret, but it works only from the origins set in Google Cloud, so a copy of ASAP on another address needs its own client ID. Without a client ID, the Sign in button stays disabled and the app works offline.
 
 ## Deployment
 
