@@ -43,3 +43,19 @@ export function fromLocalInput(value: string): string | null {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
+
+// A round's start as two inputs, a day (YYYY-MM-DD) and a time (HH:MM), in local time.
+
+export function toDayInput(iso: string | null): string {
+  return toLocalInput(iso).slice(0, 10);
+}
+
+export function toTimeInput(iso: string | null): string {
+  return toLocalInput(iso).slice(11, 16);
+}
+
+/** An ISO instant from a day and a time. No day gives null. No time gives the start of the day. */
+export function fromDayTime(day: string, time: string): string | null {
+  if (!day) return null;
+  return fromLocalInput(`${day}T${time || '00:00'}`);
+}
