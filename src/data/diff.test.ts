@@ -11,6 +11,13 @@ describe('differences', () => {
     expect(differences(doc([app('a')]), doc([app('a', { updatedAt: 'later' })]))).toEqual([]);
   });
 
+  it('ignores the order of fields', () => {
+    const local = doc([app('a')]);
+    const reordered = structuredClone(local);
+    reordered.applications[0] = Object.fromEntries(Object.entries(reordered.applications[0]).reverse()) as never;
+    expect(differences(local, reordered)).toEqual([]);
+  });
+
   it('names the parts that differ, with the facts of each side', () => {
     const local = doc([app('a', { rounds: [{ id: 'r1' }, { id: 'r2' }], updatedAt: '2026-11-28T10:00:00Z' })]);
     const remote = doc([app('a', { rounds: [{ id: 'r1' }], role: 'Lead', result: 'rejected', closedDate: '2026-11-27' })]);

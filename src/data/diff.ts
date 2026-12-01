@@ -1,5 +1,6 @@
 // What differs between two copies of the document, application by
 // application, so the user can choose a copy after a sync conflict.
+import { canonicalJson } from './document';
 import type { Application, AsapDocument, Result } from './model';
 
 export type Part = 'details' | 'rounds' | 'notes' | 'result';
@@ -58,7 +59,7 @@ function details(application: Application): Record<string, unknown> {
 }
 
 function same(a: unknown, b: unknown): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
+  return canonicalJson(a) === canonicalJson(b);
 }
 
 function entry(application: Application, parts: Part[], local: Application | null, remote: Application | null): Difference {

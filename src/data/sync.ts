@@ -80,6 +80,13 @@ export async function sync(remote: Remote, state: SyncState, local: Local, hashO
   const json = await remote.read(file.id);
   const remoteHash = hashOf(json);
   if (remoteHash === local.hash) return { outcome: { kind: 'up-to-date' }, state: synced(state, file, local.hash) };
+  // Drive holds what this browser synced last: only its version number moved
+  // (Drive can raise it after a write). Drive did not change.
+  if (remoteHash === state.syncedHash) {
+    if (!localChanged) return { outcome: { kind: 'up-to-date' }, state: synced(state, file, remoteHash) };
+    const updated = await remote.update(file.id, local.json);
+    return { outcome: { kind: 'uploaded' }, state: synced(state, updated, local.hash) };
+  }
   if (!localChanged) return { outcome: { kind: 'downloaded', json }, state: synced(state, file, remoteHash) };
   return { outcome: { kind: 'conflict', json, file }, state };
 }
