@@ -45,6 +45,7 @@ One person who looks for a job. This person follows many applications at the sam
 | The browser copy is the working copy. Drive sync is an added layer. | There is one data path. The app works without sign-in and without a connection. |
 | The user syncs with a Sync button | The user decides when Drive changes. Google requires a click to renew the sign-in, so automatic sync cannot run alone. |
 | Drive with the `drive.file` permission | ASAP can see only the files that it creates. The file is visible in the user's Drive. |
+| Sync keeps the content of the last sync, not a hash of it | The comparison is exact, the synced content can be read, and it is the base for a merge if one is added. The copy costs about the size of the document in browser storage. |
 | No merge after a conflict | A merge of free text must guess what the user wants. The user selects one copy and can undo the selection. |
 | The rounds give the stage. Only the end is stored. | A stage that the user sets by hand repeats the rounds and becomes incorrect over time. |
 | Five ends: Hired, Rejected, Withdrew, No reply, Position closed | These are the ends that occur. Position closed is for an end that is not about the user: the role is filled, the listing is removed, or hiring stops. |

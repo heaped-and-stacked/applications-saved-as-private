@@ -6,7 +6,7 @@ import { googleAuth, loadGoogle } from './google';
 import { differences, type Difference } from './diff';
 import type { AsapDocument } from './model';
 import { driveRemote, type RemoteFile } from './remote';
-import { hashText, hasLocalChanges, isAccountSwitch, keepLocal, keepRemote, NO_SYNC, sync, type Local, type SyncState } from './sync';
+import { hasLocalChanges, isAccountSwitch, keepLocal, keepRemote, NO_SYNC, sync, type Local, type SyncState } from './sync';
 
 const KEY = 'asap.sync';
 
@@ -63,13 +63,13 @@ interface Deps {
   offerUndo: (json: string, message: string) => void;
 }
 
-/** The content of a document, without the "saved at" stamp, as a short hash. */
-export function contentHash(document: AsapDocument): string {
-  return hashText(canonicalJson({ ...document, savedAt: '' }));
+/** The content of a document: canonical JSON without the saved-at stamp. */
+function contentOf(document: AsapDocument): string {
+  return canonicalJson({ ...document, savedAt: '' });
 }
 
-function hashOfJson(json: string): string {
-  return contentHash(readDocument(JSON.parse(json)).document);
+function contentOfJson(json: string): string {
+  return contentOf(readDocument(JSON.parse(json)).document);
 }
 
 export function createSync(deps: Deps): Sync {
@@ -82,9 +82,9 @@ export function createSync(deps: Deps): Sync {
   const [conflict, setConflict] = createSignal<Conflict | null>(null);
   const [accountSwitch, setAccountSwitch] = createSignal<AccountSwitch | null>(null);
 
-  const localHash = createMemo(() => contentHash(deps.doc()));
+  const localContent = createMemo(() => contentOf(deps.doc()));
   const empty = createMemo(() => deps.doc().applications.length === 0);
-  const unsynced = createMemo(() => state().account !== null && hasLocalChanges(state(), { json: '', hash: localHash(), empty: empty() }));
+  const unsynced = createMemo(() => state().account !== null && hasLocalChanges(state(), { json: '', content: localContent(), empty: empty() }));
 
   function save(next: SyncState) {
     setState(next);
@@ -96,7 +96,7 @@ export function createSync(deps: Deps): Sync {
   }
 
   // Values are read here, in event handlers, not in tracking scopes.
-  const local = (): Local => ({ json: deps.json(), hash: localHash(), empty: empty() });
+  const local = (): Local => ({ json: deps.json(), content: localContent(), empty: empty() });
 
   onSettled(() => {
     if (available && state().account) void loadGoogle().catch(() => {});
@@ -155,7 +155,7 @@ export function createSync(deps: Deps): Sync {
 
   /** One sync for `account`, from the given state and local copy. */
   async function syncAs(account: string, current: SyncState, copy: Local, localDoc: AsapDocument) {
-    const result = await sync(remote, current, copy, hashOfJson);
+    const result = await sync(remote, current, copy, contentOfJson);
     const outcome = result.outcome;
     if (outcome.kind === 'conflict') {
       const remoteDoc = readDocument(JSON.parse(outcome.json)).document;
@@ -210,7 +210,7 @@ export function createSync(deps: Deps): Sync {
           deps.withUndo("Loaded the data from Google Drive. It replaced this browser's copy.", () =>
             deps.replace(open.json),
           );
-          save({ ...keepRemote(current, open.file, hashOfJson(open.json)), owner: current.account });
+          save({ ...keepRemote(current, open.file, contentOfJson(open.json)), owner: current.account });
         }
         setConflict(null);
       });
@@ -228,7 +228,7 @@ export function createSync(deps: Deps): Sync {
 /** The local copy as it is right after removing the data. */
 function emptyLocal(): Local {
   const document = emptyDocument();
-  return { json: writeDocument(document), hash: contentHash(document), empty: true };
+  return { json: writeDocument(document), content: contentOf(document), empty: true };
 }
 
 function loadState(): SyncState {
@@ -241,7 +241,10 @@ function loadState(): SyncState {
 
 function parseState(json: string | null): SyncState {
   try {
-    return { ...NO_SYNC, ...JSON.parse(json ?? '{}') };
+    // syncedHash is from before the content was kept. Without content, the next
+    // Sync compares the copies once more.
+    const { syncedHash: _old, ...stored } = JSON.parse(json ?? '{}');
+    return { ...NO_SYNC, ...stored };
   } catch {
     return NO_SYNC;
   }
