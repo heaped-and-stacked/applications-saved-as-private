@@ -6,7 +6,7 @@
 ┌───────────────────────────────────────────────────────────────────┐
 │ ASAP   Sat 28 Nov        ● Synced  Sync  Sign out  ◐  ↓  ↑        │
 ├──────────────────────────────┬────────────────────────────────────┤
-│ Active 12     [ Upcoming ]   │  Calendar            Week | Month  │
+│ Active 12 [Upcoming] [Search] │  Calendar            Week | Month  │
 │ + Add application            │                                    │
 │ ┃ Contoso Bank               │   Mon  Tue  Wed  Thu  Fri          │
 │ ┃ Backend Engineer           │   ■    ■         ■                 │
@@ -23,6 +23,7 @@
 
 - **Active:** all active applications, the latest activity first. The bar at the left of a card is the application's color.
 - **Upcoming toggle on:** only applications with an upcoming round, the soonest round first. Each card shows that round.
+- **Search:** shows only active and closed applications whose company or role has the text. Closed matches show without "Show more". Escape clears the field.
 - **Closed:** collapsed. It shows 20 rows, and 20 more for each "Show more".
 - **Calendar:** rounds of all applications. Week view: hours 08–20. Month view: up to 3 entries for each day, then "+N more".
 - On a phone, the calendar goes below the lists.
