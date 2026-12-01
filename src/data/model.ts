@@ -10,7 +10,6 @@
 
 export const FORMAT_VERSION = 1;
 
-/** How an application ended. Empty while it is ongoing. */
 /**
  * How an application ended. Empty while it is ongoing. 'position-closed' is
  * for an ending that isn't about you: the role was filled, the posting pulled,

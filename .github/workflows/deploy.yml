@@ -5,6 +5,8 @@ name: Deploy
 on:
   push:
     branches: [main]
+    # Changes to documents only don't change the site.
+    paths-ignore: ['docs/**', '*.md']
   workflow_dispatch:
 
 permissions:
