@@ -1,7 +1,7 @@
 // Connects the sync logic (sync.ts) to the app: who is signed in, whether the
 // local copy has changes Drive doesn't have, and what to ask on a conflict.
 import { createMemo, createSignal, onSettled } from 'solid-js';
-import { emptyDocument, readDocument, writeDocument } from './document';
+import { canonicalJson, emptyDocument, readDocument, writeDocument } from './document';
 import { googleAuth, loadGoogle } from './google';
 import { differences, type Difference } from './diff';
 import type { AsapDocument } from './model';
@@ -65,7 +65,7 @@ interface Deps {
 
 /** The content of a document, without the "saved at" stamp, as a short hash. */
 export function contentHash(document: AsapDocument): string {
-  return hashText(JSON.stringify({ ...document, savedAt: '' }));
+  return hashText(canonicalJson({ ...document, savedAt: '' }));
 }
 
 function hashOfJson(json: string): string {

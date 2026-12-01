@@ -42,6 +42,19 @@ export function readDocument(json: unknown): Loaded {
   throw new Error('This file is not an ASAP data file.');
 }
 
+/**
+ * JSON with the keys of every object in sorted order. Two copies with the same
+ * content give the same text, also when their fields were added in another
+ * order. Used to compare content, not to save.
+ */
+export function canonicalJson(value: unknown): string {
+  return JSON.stringify(value, (_key, item: unknown) =>
+    item && typeof item === 'object' && !Array.isArray(item)
+      ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : item,
+  );
+}
+
 /** The JSON text to save, stamped with the time it was written. */
 export function writeDocument(document: AsapDocument): string {
   return JSON.stringify({ ...document, savedAt: new Date().toISOString() }, null, 2);

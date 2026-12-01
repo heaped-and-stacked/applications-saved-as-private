@@ -81,6 +81,15 @@ describe('sync', () => {
     expect(drive.json).toBe('C');
   });
 
+  it('uploads, without a conflict, when only Drive’s version number moved', async () => {
+    const drive = fakeDrive();
+    const { state } = await sync(drive.remote, NO_SYNC, local('A'), hashText);
+    drive.changeElsewhere('A');
+    const result = await sync(drive.remote, state, local('B'), hashText);
+    expect(result.outcome.kind).toBe('uploaded');
+    expect(drive.json).toBe('B');
+  });
+
   it('keeps this browser’s copy when the user picks it', async () => {
     const drive = fakeDrive();
     const { state } = await sync(drive.remote, NO_SYNC, local('A'), hashText);

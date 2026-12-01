@@ -10,7 +10,7 @@ import {
   onSettled,
   type ParentProps,
 } from 'solid-js';
-import { emptyDocument, readDocument, writeDocument, type Loaded } from './document';
+import { canonicalJson, emptyDocument, readDocument, writeDocument, type Loaded } from './document';
 import { keepBroken, loadLocal, onOtherTabSave, saveLocal } from './local';
 import type { Application, AsapDocument } from './model';
 import { createSync, type Sync } from './syncController';
@@ -175,5 +175,5 @@ function loadStart(): { loaded: Loaded; notice: string } {
 }
 
 function contentOf(document: AsapDocument): string {
-  return JSON.stringify({ ...document, savedAt: '' });
+  return canonicalJson({ ...document, savedAt: '' });
 }

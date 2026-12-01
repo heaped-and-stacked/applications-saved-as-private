@@ -129,7 +129,7 @@ The sync state holds:
 - the Drive file version at the last sync,
 - the hash of the local document at the last sync.
 
-The local copy has changes when its hash differs. Drive has changes when its version differs. When only one side changed, Sync copies it to the other side.
+The local copy has changes when its hash differs. Drive has changes when its version differs and its content is not the content of the last sync. Drive can raise the version without a change of content. The hash ignores the order of fields. When only one side changed, Sync copies it to the other side.
 
 - **Conflict:** a pop-up lists each application that is different: in one copy only, or the parts that differ (details, rounds, notes, result). For each copy it shows the number of rounds and notes, the result, and the last edit time. The user keeps one copy. A message with Undo shows. Undo puts the other copy back in this browser. The copy for Undo is kept in memory until the message closes.
 - **Account switch:** if the account is not the one from the last sync, a pop-up asks to remove or keep the local data before the sync.
