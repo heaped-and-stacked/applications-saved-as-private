@@ -49,7 +49,14 @@ export default function Home() {
 
   // Upcoming on: only applications with a round still to come, the soonest first.
   const [upcomingOnly, setUpcomingOnly] = createSignal(loadPrefs().upcomingOnly);
-  const shownActive = createMemo(() => (upcomingOnly() ? byNextRound(active(), now()) : active()));
+  // Search: company or role contains the text, in active and closed applications.
+  const [query, setQuery] = createSignal('');
+  const matches = (application: Application) => {
+    const text = query().trim().toLowerCase();
+    return !text || `${application.company} ${application.role}`.toLowerCase().includes(text);
+  };
+  const shownActive = createMemo(() => (upcomingOnly() ? byNextRound(active(), now()) : active()).filter(matches));
+  const closedMatches = createMemo(() => closed().filter(matches));
   function toggleUpcoming() {
     const next = !upcomingOnly();
     setUpcomingOnly(next);
@@ -72,7 +79,15 @@ export default function Home() {
           >
             Upcoming
           </button>
-          <span class="spacer" />
+          <input
+            class="search"
+            type="search"
+            placeholder="Search"
+            aria-label="Search company or role"
+            value={query()}
+            onInput={(event) => setQuery(event.currentTarget.value)}
+            onKeyDown={(event) => event.key === 'Escape' && setQuery('')}
+          />
           <button type="button" class="primary small" onClick={() => setAdding(true)}>
             + Add
           </button>
@@ -80,13 +95,28 @@ export default function Home() {
         <div class="cards">
           <For
             each={shownActive()}
-            fallback={<p class="empty">{upcomingOnly() ? 'No upcoming rounds.' : 'No active applications.'}</p>}
+            fallback={
+              <p class="empty">
+                {query().trim() ? 'No active matches.' : upcomingOnly() ? 'No upcoming rounds.' : 'No active applications.'}
+              </p>
+            }
           >
             {(application) => <Card application={application} now={now()} />}
           </For>
         </div>
 
-        <Show when={closed().length > 0}>
+        <Show when={query().trim()}>
+          <div class="closed">
+            <p class="closed-label">
+              Closed <span class="count">{closedMatches().length}</span>
+            </p>
+            <For each={closedMatches()} fallback={<p class="muted">No closed matches.</p>}>
+              {(application) => <ClosedRow application={application} />}
+            </For>
+          </div>
+        </Show>
+
+        <Show when={!query().trim() && closed().length > 0}>
           <details
             class="closed"
             open={loadPrefs().closedOpen}
@@ -95,19 +125,7 @@ export default function Home() {
             <summary>
               Closed <span class="count">{closed().length}</span>
             </summary>
-            <For each={closed().slice(0, shown())}>
-              {(application) => (
-                <a class="closed-row" href={`/applications/${application.id}`}>
-                  <span>
-                    <span style={{ color: appColor(application) }}>{application.company}</span>
-                    <span class="muted"> · {application.role}</span>
-                  </span>
-                  <span class="muted">
-                    {RESULT_LABELS[application.result]}, {formatDay(closedOn(application))}
-                  </span>
-                </a>
-              )}
-            </For>
+            <For each={closed().slice(0, shown())}>{(application) => <ClosedRow application={application} />}</For>
             <Show when={closed().length > shown()}>
               <button type="button" class="more" onClick={() => setShown(shown() + CLOSED_PAGE)}>
                 Show more
@@ -150,6 +168,20 @@ export default function Home() {
 /** When it ended. Older data may have no closed date: then its last activity. */
 function closedOn(application: Application): string {
   return application.closedDate || lastActivity(application);
+}
+
+function ClosedRow(props: { application: Application }) {
+  return (
+    <a class="closed-row" href={`/applications/${props.application.id}`}>
+      <span>
+        <span style={{ color: appColor(props.application) }}>{props.application.company}</span>
+        <span class="muted"> · {props.application.role}</span>
+      </span>
+      <span class="muted">
+        {RESULT_LABELS[props.application.result]}, {formatDay(closedOn(props.application))}
+      </span>
+    </a>
+  );
 }
 
 function Card(props: { application: Application; now: Date }) {
