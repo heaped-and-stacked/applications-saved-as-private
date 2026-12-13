@@ -1,0 +1,134 @@
+# Fails a pull request when docs/decisions.md breaks the decision rules in SoloAgenticDev's
+# guide/decision-records.md: IDs made of a defined area and a number, unique and in order within the
+# area, one decision per entry, no release timing in titles, a question title only while Open,
+# citations only of current entries, every option cell filled, an anchor above each entry so links
+# to it survive a title change, and an index row under the right area matching each entry.
+name: Decisions follow the rules
+
+on:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check docs/decisions.md
+        run: |
+          file=docs/decisions.md
+          if [ ! -f "$file" ]; then
+            echo "No $file."
+            exit 0
+          fi
+          awk '
+          function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
+          function err(l, m) { printf "::error file=%s,line=%d::%s\n", FILENAME, l, m; fail = 1 }
+          function stub(s) { return s ~ /^(Replaced by |Dropped$)/ }
+          function isid(s) { return s ~ /^[A-Z][A-Z][A-Z]?[A-Z]?-[0-9][0-9][0-9]$/ }
+          function area(id) { return substr(id, 1, index(id, "-") - 1) }
+          function finish() {
+            if (id == "") return
+            if (date == "") err(at, "Decision " id " has no Date. Add the date it was written.")
+            if (status !~ /^(Open|Agreed|Inferred|Replaced by [A-Z][A-Z][A-Z]?[A-Z]?-[0-9][0-9][0-9]|Dropped)$/)
+              err(at, "Decision " id " has status \"" status "\". Use Open, Agreed, Inferred, Replaced by AREA-NNN or Dropped.")
+            if (summary == "") err(at, "Decision " id " has no Summary. Add one: We chose X over Y. It gives A. We accept B.")
+            if (title ~ /\?$/ && status != "Open" && !stub(status))
+              err(at, "Decision " id " is " status " but its title is still a question. Rewrite it as the statement of the decision.")
+            st[id] = status; sm[id] = summary
+            id = ""
+          }
+          { sub(/\r$/, "") }
+          incomment { if (index($0, "-->") == 0) next; sub(/^.*-->/, ""); incomment = 0 }
+          { gsub(/<!--.*-->/, ""); if (index($0, "<!--")) { sub(/<!--.*$/, ""); incomment = 1 } }
+          /^<a id="[a-z][a-z][a-z]?[a-z]?-[0-9][0-9][0-9]"><\/a>[ \t]*$/ {
+            aid = substr($0, 8); sub(/".*$/, "", aid); next
+          }
+          /[^ \t]/ && !/^## [A-Z][A-Z][A-Z]?[A-Z]?-[0-9][0-9][0-9]\. / { aid = "" }
+          /^## Index[ \t]*$/ { finish(); sec = "index"; cur = ""; next }
+          sec == "index" && /^### / {
+            if (match($0, /^### [A-Z][A-Z][A-Z]?[A-Z]?: /)) {
+              cur = substr($0, 5, RLENGTH - 6)
+              if (cur in ao) err(FNR, "Area " cur " has two headings in the Index. Keep one.")
+              else ao[cur] = ++na
+            } else {
+              cur = ""
+              err(FNR, "Index heading \"" substr($0, 5) "\" has no area code. Write it as ### CODE: Name, with a code of two to four capital letters.")
+            }
+            next
+          }
+          /^## [A-Z][A-Z][A-Z]?[A-Z]?-[0-9][0-9][0-9]\. / {
+            finish()
+            p = index($0, ". ")
+            id = substr($0, 4, p - 4); title = trim(substr($0, p + 2)); at = FNR
+            a = area(id); num = substr(id, length(a) + 2) + 0
+            if (aid != tolower(id))
+              err(FNR, "Decision " id " has no anchor on the line above its heading. Add <a id=\"" tolower(id) "\"></a> there, in lowercase as GitHub writes anchors, so links to it survive a title change.")
+            aid = ""
+            if (id in ti) err(FNR, "Decision " id " appears twice. Give the second one the next free number in its area.")
+            else { n++; ids[n] = id; ti[id] = title; ln[id] = FNR }
+            if (!(a in ao))
+              err(FNR, "Decision " id " is in area " a ", which has no heading in the Index. Add ### " a ": Name, or move the decision to a defined area.")
+            else if (ao[a] < last_ao)
+              err(FNR, "Decision " id " is out of place. Entries follow the areas in the Index order, each area in number order.")
+            else if (ao[a] == last_ao && num <= last_nr)
+              err(FNR, "Decision " id " comes after a higher number in " a ". Each area runs in number order.")
+            if (a in ao) { last_ao = ao[a]; last_nr = num }
+            date = ""; status = ""; summary = ""; sec = "entry"; sub_ = ""
+            t = tolower(title)
+            if (t ~ /(^|[^a-z])and([^a-z]|$)/)
+              err(FNR, "Decision " id " title holds \"and\". Split it into one decision per entry.")
+            if (t ~ /(^|[^a-z])(release|mvp|later)([^a-z]|$)/)
+              err(FNR, "Decision " id " title says when. Decisions say what and why; release scope belongs in the requirements.")
+            next
+          }
+          /^## / { finish(); sec = ""; next }
+          sec == "index" && /^\|/ {
+            if ($0 ~ /^\|[-| :]+\|?[ \t]*$/) next
+            c = split($0, cell, "|")
+            r = trim(cell[2]); if (match(r, /^\[[^]]*\]/)) r = substr(r, 2, RLENGTH - 2)
+            if (!isid(r)) next
+            if (area(r) != cur)
+              err(FNR, "Index row " r " sits under " (cur == "" ? "no area heading" : "area " cur) ". Move it under ### " area(r) ".")
+            ix[r] = 1; ixt[r] = trim(cell[3]); ixs[r] = trim(cell[4]); ixm[r] = trim(cell[5]); ixl[r] = FNR
+            next
+          }
+          sec != "entry" { next }
+          /^- \*\*Status:\*\*/ { status = trim(substr($0, 14)); next }
+          /^- \*\*Date:\*\*/ { date = trim(substr($0, 12)) }
+          /^- \*\*Summary:\*\*/ { summary = trim(substr($0, 15)) }
+          /^### / { sub_ = trim(substr($0, 5)) }
+          sub_ == "Considered Options" && /^\|/ && $0 !~ /^\|[-| :]+\|?[ \t]*$/ {
+            c = split($0, cell, "|")
+            for (i = 2; i < c; i++) if (trim(cell[i]) == "")
+              err(FNR, "Decision " id " has an empty cell in Considered Options. Fill it, or write ? while the decision is Open.")
+          }
+          {
+            s = " " $0 " "
+            while (match(s, /[^A-Za-z0-9-][A-Z][A-Z][A-Z]?[A-Z]?-[0-9][0-9][0-9][^0-9]/)) {
+              r = substr(s, RSTART + 1, RLENGTH - 2)
+              if (area(r) in ao) { nr++; rfrom[nr] = id; rto[nr] = r; rl[nr] = FNR }
+              s = substr(s, RSTART + RLENGTH - 1)
+            }
+          }
+          END {
+            finish()
+            for (i = 1; i <= n; i++) {
+              k = ids[i]
+              if (st[k] ~ /^Replaced by /) {
+                r = substr(st[k], 13)
+                if (!(r in ti) || r == k || stub(st[r]))
+                  err(ln[k], "Decision " k " is replaced by " r ", which must be another current entry in this file.")
+              }
+              if (!(k in ix)) err(ln[k], "Decision " k " has no row in the Index. Add under ### " area(k) ": | " k " | title | status | summary |")
+              else if (ixt[k] != ti[k] || ixs[k] != st[k] || ixm[k] != sm[k])
+                err(ixl[k], "Index row " k " differs from its entry. Copy the title, status and summary from the entry.")
+            }
+            for (k in ix) if (!(k in ti)) err(ixl[k], "Index row " k " has no entry. Remove the row or add the entry.")
+            for (i = 1; i <= nr; i++) {
+              if (stub(st[rfrom[i]])) continue
+              r = rto[i]
+              if (!(r in ti)) err(rl[i], "Decision " rfrom[i] " cites " r ", which does not exist.")
+              else if (stub(st[r])) err(rl[i], "Decision " rfrom[i] " cites " r ", which is " st[r] ". Cite the current decision instead.")
+            }
+            exit fail
+          }' "$file"

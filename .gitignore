@@ -4,8 +4,8 @@ dist
 # Local development notes stay on this machine
 docs/*
 !docs/design/
-AGENTS.md
-CLAUDE.md
+!docs/decisions.md
+!docs/roles/
 .claude/
 
 # Your data never goes in git
