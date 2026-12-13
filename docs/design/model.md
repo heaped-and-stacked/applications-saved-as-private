@@ -115,9 +115,11 @@ All tabs share these keys. When one tab writes a key, the other tabs read the ne
 flowchart LR
     O([Offline]) -- Sign in --> S([Synced])
     S -- local change --> N([Not synced])
-    N -- Sync --> S
-    N -- Sync, Drive also changed --> K{{Conflict}}
-    K -- keep one copy --> S
+    N -- automatic sync or Sync --> S
+    N -- sign-in expired --> X([Not synced since HH:MM])
+    X -- Sync --> S
+    N -- Drive also changed --> K{{Conflict}}
+    K -- Sync, keep one copy --> S
     S -- Sign out --> O
     N -- Sign out --> O
 ```
@@ -131,7 +133,10 @@ The sync state holds:
 
 The local copy has changes when its content is not the content of the last sync. Drive has changes when its version differs and its content is not the content of the last sync. Drive can raise the version without a change of content. When only one side changed, Sync copies it to the other side.
 
-- **Conflict:** a pop-up lists each application that is different: in one copy only, or the parts that differ (details, rounds, notes, result). For each copy it shows the number of rounds and notes, the result, and the last edit time. The user keeps one copy. A message with Undo shows. Undo puts the other copy back in this browser. The copy for Undo is kept in memory until the message closes.
+- **Automatic sync:** while the sign-in is valid, ASAP syncs about 5 seconds after the last change, and when the tab is hidden. Two syncs never run at once. See [SYNC-001](../decisions.md#sync-001).
+- **Sign-in:** a new sign-in needs a click on Sync. When the sign-in expires, the status shows an amber "Not synced since HH:MM". See [UX-002](../decisions.md#ux-002).
+
+- **Conflict:** an automatic sync that finds a conflict shows the amber status. The pop-up opens only after a click on Sync. See [SYNC-005](../decisions.md#sync-005). The pop-up lists each application that is different: in one copy only, or the parts that differ (details, rounds, notes, result). For each copy it shows the number of rounds and notes, the result, and the last edit time. The user keeps one copy. A message with Undo shows. Undo puts the other copy back in this browser. The copy for Undo is kept in memory until the message closes.
 - **Account switch:** if the account is not the one from the last sync, a pop-up asks to remove or keep the local data before the sync.
 - **Leave-page warning:** only in Not synced.
 - **Limit:** Drive has no conditional write. If two devices sync at the same moment, the last write wins.

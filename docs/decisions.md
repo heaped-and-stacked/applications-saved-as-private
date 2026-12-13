@@ -23,16 +23,18 @@
 
 | ID | Decision | Status | Summary |
 |---|---|---|---|
-| [SYNC-001](#sync-001) | The user syncs with a Sync button | Agreed | We chose a manual Sync button over automatic sync. The user decides when Drive changes. We accept that the user can forget to sync. |
+| [SYNC-001](#sync-001) | ASAP syncs automatically while the sign-in is valid | Agreed | We chose automatic sync over a manual Sync button with a reminder. The user no longer has to remember to sync. We accept that Drive changes without a click. |
 | [SYNC-002](#sync-002) | ASAP uses Drive with the drive.file permission | Agreed | We chose drive.file over wider Drive access. ASAP sees only the files it creates, and the user sees the file in their Drive. We accept that ASAP cannot read other files. |
 | [SYNC-003](#sync-003) | Sync keeps the content of the last sync | Agreed | We chose to keep the synced content over a hash of it. The comparison is exact, and the content is the base for a merge. We accept a second copy in browser storage. |
 | [SYNC-004](#sync-004) | A conflict ends with the user keeping one copy | Agreed | We chose to let the user keep one copy over a merge. A merge must guess when both sides changed the same text. We accept that the other copy is lost unless the user presses Undo. |
+| [SYNC-005](#sync-005) | A conflict found by an automatic sync waits for the Sync button | Agreed | We chose to show the conflict pop-up only after a click on Sync. An automatic sync never interrupts the user. We accept that a conflict can wait unseen until the user looks at the status. |
 
 ### UX: User experience
 
 | ID | Decision | Status | Summary |
 |---|---|---|---|
 | [UX-001](#ux-001) | Only active applications have a color | Agreed | Closed applications are grey. A new application takes the first color slot that no active application uses. A color identifies one application on the screen. |
+| [UX-002](#ux-002) | An unsynced state shows as an amber status with its start time | Agreed | We chose an amber "Not synced since HH:MM" status over a reminder bar. It shows when ASAP cannot sync, without interrupting. We accept that the user can still overlook it. |
 
 ### OPS: Hosting
 
@@ -91,11 +93,47 @@
 - **Summary:** Screening, Technical, Offer or Other. These are the usual steps. Other is for all other rounds.
 
 <a id="sync-001"></a>
-## SYNC-001. The user syncs with a Sync button
+## SYNC-001. ASAP syncs automatically while the sign-in is valid
 
-- **Date:** 2026-11-28
+- **Date:** 2026-12-13
 - **Status:** Agreed
-- **Summary:** We chose a manual Sync button over automatic sync. The user decides when Drive changes. We accept that the user can forget to sync.
+- **Summary:** We chose automatic sync over a manual Sync button with a reminder. The user no longer has to remember to sync. We accept that Drive changes without a click.
+
+### Context and Problem Statement
+
+The first design had a manual Sync button, so the user decided when Drive changed. In daily use
+the user forgets to press it. The leave-page warning reminds them only when they close the tab.
+Google's sign-in token lasts about an hour, and a new one needs a click.
+
+### Decision Drivers
+
+- The user does not have to remember to sync.
+- The user is not interrupted.
+- Drive never changes without a valid sign-in.
+
+### Considered Options
+
+| Option | No need to remember | No interruption | Valid sign-in |
+|---|---|---|---|
+| **Automatic sync while the sign-in is valid (chosen)** | Yes, for about an hour after a click | Yes | Yes |
+| Manual Sync button with an amber status | No | Yes | Yes |
+| Manual Sync button with a reminder bar | No, but the bar reminds | No | Yes |
+
+### Decision Outcome
+
+Chosen option: automatic sync while the sign-in is valid, because it removes the chore. The
+manual options lost because the user must still remember, and the bar also interrupts.
+
+- ASAP syncs about 5 seconds after the last change, and when the tab is hidden.
+- Two syncs never run at the same time.
+- ASAP never asks Google for a new sign-in without a click.
+- The Sync button stays. It renews the sign-in and resolves a conflict.
+
+#### Consequences
+
+- Good, because Drive is current for most of a session without a click.
+- Bad, because Drive changes without a click, which the first design avoided.
+- Reversal: cheap. The automatic triggers go, and the Sync button already exists.
 
 <a id="sync-002"></a>
 ## SYNC-002. ASAP uses Drive with the drive.file permission
@@ -184,12 +222,32 @@ three-way merge is the next step if real conflicts happen.
 - Bad, because a change on one side is lost unless the user presses Undo.
 - Reversal: medium. A merge adds about 300 lines and a test table, on top of SYNC-003.
 
+<a id="sync-005"></a>
+## SYNC-005. A conflict found by an automatic sync waits for the Sync button
+
+- **Date:** 2026-12-13
+- **Status:** Agreed
+- **Summary:** We chose to show the conflict pop-up only after a click on Sync. An automatic sync never interrupts the user. We accept that a conflict can wait unseen until the user looks at the status.
+
 <a id="ux-001"></a>
 ## UX-001. Only active applications have a color
 
 - **Date:** 2026-11-28
 - **Status:** Agreed
 - **Summary:** Closed applications are grey. A new application takes the first color slot that no active application uses. A color identifies one application on the screen.
+
+<a id="ux-002"></a>
+## UX-002. An unsynced state shows as an amber status with its start time
+
+- **Date:** 2026-12-13
+- **Status:** Agreed
+- **Summary:** We chose an amber "Not synced since HH:MM" status over a reminder bar. It shows when ASAP cannot sync, without interrupting. We accept that the user can still overlook it.
+
+### Decision Outcome
+
+- The amber status shows when the sign-in has expired, when Drive cannot be reached, or after a conflict.
+- Nothing else interrupts the user.
+- The leave-page warning stays.
 
 <a id="ops-001"></a>
 ## OPS-001. ASAP is hosted on GitHub Pages
