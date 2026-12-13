@@ -1,10 +1,10 @@
 # Sync before a change
 
-- **Status:** Ready
+- **Status:** In progress
 - **Feature:** [Sync](/docs/design/model.md#sync)
 - **Depends on:** [001](/tasks/done/001-automatic-sync.md)
-- **Test writer:**
-- **Implementer:**
+- **Test writer:** claude
+- **Implementer:** claude
 - **Misses:** 0
 
 ## Goal
