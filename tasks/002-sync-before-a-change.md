@@ -50,6 +50,9 @@ Plan estimate: about 150 lines.
 
 ## Acceptance tests
 
+- [src/data/syncController.test.ts](/src/data/syncController.test.ts)
+- [src/data/syncStatus.test.ts](/src/data/syncStatus.test.ts)
+
 ## Evidence
 
 ## Notes

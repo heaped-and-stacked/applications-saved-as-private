@@ -80,6 +80,7 @@ function openTab(initial: AsapDocument) {
     return {
       sync,
       notify,
+      current: doc,
       dispose,
       edit(next: AsapDocument) {
         setDoc(next);
@@ -185,7 +186,7 @@ describe('status', () => {
   it('C7: is stuck since the first change when no valid token exists', () => {
     syncedBefore(documentWith('Acme'));
     const app = tab(documentWith('Acme'));
-    expect(app.sync.status()).toEqual({ kind: 'synced', since: null });
+    expect(app.sync.status()).toEqual({ kind: 'unchecked', since: null });
     app.edit(documentWith('Acme', 'Globex'));
     vi.setSystemTime(new Date('2026-12-13T10:30:00Z'));
     app.edit(documentWith('Acme', 'Globex', 'Initech'));
@@ -231,5 +232,110 @@ describe('status', () => {
     flush();
     expect(storedState().changedSince ?? null).toBeNull();
     expect(reloaded.sync.status()).toEqual({ kind: 'synced', since: null });
+  });
+});
+
+/** As syncedBefore, with the time of that sync in the sync state. */
+function syncedAt(synced: AsapDocument, time: string) {
+  syncedBefore(synced);
+  localStorage.setItem('asap.sync', JSON.stringify({ ...storedState(), lastSyncedAt: time }));
+}
+
+/** Google gives a token when asked, as after the user's click. */
+function googleGivesToken() {
+  google.token.mockImplementation(async () => {
+    google.valid = true;
+    return 'token';
+  });
+}
+
+const companies = (document: AsapDocument) => document.applications.map((app) => app.company);
+
+describe('beforeChange (task 002)', () => {
+  it('C1: without a valid token, requests one, syncs, and lets the change start', async () => {
+    syncedAt(documentWith('Acme'), '2026-12-13T09:00:00.000Z');
+    googleGivesToken();
+    const app = tab(documentWith('Acme'));
+    drive.calls = 0;
+    expect(await app.sync.beforeChange()).toBe(true);
+    expect(google.token).toHaveBeenCalledTimes(1);
+    expect(drive.calls).toBeGreaterThan(0);
+    flush();
+    expect(app.sync.status().kind).toBe('synced');
+  });
+
+  it('C1: with a valid token, lets the change start with no Drive call', async () => {
+    syncedAt(documentWith('Acme'), '2026-12-13T09:00:00.000Z');
+    google.valid = true;
+    const app = tab(documentWith('Acme'));
+    drive.calls = 0;
+    expect(await app.sync.beforeChange()).toBe(true);
+    expect(drive.calls).toBe(0);
+    expect(google.token).not.toHaveBeenCalled();
+  });
+
+  it('C2: loads a newer Drive copy before the change starts', async () => {
+    syncedAt(documentWith('Acme'), '2026-12-13T09:00:00.000Z');
+    drive.file = { id: 'f1', version: '2', json: writeDocument(documentWith('Acme', 'Initech')) };
+    googleGivesToken();
+    const app = tab(documentWith('Acme'));
+    expect(await app.sync.beforeChange()).toBe(true);
+    flush();
+    expect(companies(app.current())).toEqual(['Acme', 'Initech']);
+  });
+
+  it('C3: when both changed, opens the conflict and the change does not start', async () => {
+    syncedAt(documentWith('Acme'), '2026-12-13T09:00:00.000Z');
+    drive.file = { id: 'f1', version: '2', json: writeDocument(documentWith('Acme', 'Initech')) };
+    googleGivesToken();
+    const app = tab(documentWith('Acme'));
+    app.edit(documentWith('Acme', 'Globex'));
+    expect(await app.sync.beforeChange()).toBe(false);
+    expect(app.sync.conflict()).not.toBeNull();
+  });
+
+  it('C4: when the token request fails, the change starts, with no notice, and the status is stuck', async () => {
+    syncedAt(documentWith('Acme'), '2026-12-13T09:00:00.000Z');
+    google.token.mockRejectedValue(new Error('Sign-in was closed before it finished.'));
+    const app = tab(documentWith('Acme'));
+    expect(await app.sync.beforeChange()).toBe(true);
+    flush();
+    expect(app.notify).not.toHaveBeenCalled();
+    expect(app.sync.status()).toEqual({ kind: 'stuck', since: '2026-12-13T09:00:00.000Z' });
+  });
+
+  it('C4: when Drive fails, the change starts, with no notice, and the status is stuck', async () => {
+    syncedAt(documentWith('Acme'), '2026-12-13T09:00:00.000Z');
+    googleGivesToken();
+    drive.fail = true;
+    const app = tab(documentWith('Acme'));
+    expect(await app.sync.beforeChange()).toBe(true);
+    flush();
+    expect(app.notify).not.toHaveBeenCalled();
+    expect(app.sync.status().kind).toBe('stuck');
+  });
+});
+
+describe('sync right after a change (task 002)', () => {
+  it('C5: a change reaches Drive with no wait', async () => {
+    syncedAt(documentWith('Acme'), '2026-12-13T09:00:00.000Z');
+    google.valid = true;
+    const app = tab(documentWith('Acme'));
+    app.edit(documentWith('Acme', 'Globex'));
+    // waitFor moves the fake clock by at most 1 s, far less than the old 5 s wait.
+    await vi.waitFor(() => expect(companies(readDocument(JSON.parse(drive.file!.json)).document)).toEqual(['Acme', 'Globex']));
+  });
+});
+
+describe('status in a new visit (task 002)', () => {
+  it('C6: is unchecked with the last sync time until this tab syncs, then synced', async () => {
+    syncedAt(documentWith('Acme'), '2026-12-13T09:00:00.000Z');
+    googleGivesToken();
+    const app = tab(documentWith('Acme'));
+    expect(app.sync.status()).toEqual({ kind: 'unchecked', since: '2026-12-13T09:00:00.000Z' });
+    await app.sync.beforeChange();
+    flush();
+    expect(app.sync.status()).toEqual({ kind: 'synced', since: null });
+    expect(storedState().lastSyncedAt).toBe('2026-12-13T10:00:00.000Z');
   });
 });
