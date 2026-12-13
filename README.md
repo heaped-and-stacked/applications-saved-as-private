@@ -94,5 +94,5 @@ ASAP follows [SoloAgenticDev](https://github.com/hapreanmanuel/SoloAgenticDev), 
 
 ## Deployment
 
-Every push to `main` builds, tests and publishes the site to GitHub Pages (`.github/workflows/deploy.yml`). The repository's Pages source must be set to GitHub Actions. ASAP must live at the root of its address (a custom domain or subdomain), not under a sub-path.
+A version tag such as `v1.0.0` builds, tests and publishes the site to GitHub Pages (`.github/workflows/deploy.yml`). The `github-pages` environment must allow tags matching `v*`. The repository's Pages source must be set to GitHub Actions. ASAP must live at the root of its address (a custom domain or subdomain), not under a sub-path.
 

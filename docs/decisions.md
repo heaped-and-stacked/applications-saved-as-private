@@ -40,8 +40,9 @@
 
 | ID | Decision | Status | Summary |
 |---|---|---|---|
-| [OPS-001](#ops-001) | ASAP is hosted on GitHub Pages | Agreed | We chose static hosting on GitHub Pages: no cost, no server. A push to main that changes the app deploys after its checks pass. |
+| [OPS-001](#ops-001) | ASAP is hosted on GitHub Pages | Agreed | We chose static hosting on GitHub Pages: no cost, no server. We accept the limits of a static host, such as no server-side redirects. |
 | [OPS-002](#ops-002) | ASAP uses normal URLs | Agreed | We chose normal URLs over hash URLs. The build writes a copy of the page for each path, so GitHub Pages serves every path. We accept that copy step in the build. |
+| [OPS-003](#ops-003) | A version tag deploys the site | Agreed | We chose to deploy on a version tag over a deploy on every push to main. Main is the release candidate, and each tag marks a version that went live. We accept one manual step per release. |
 
 <a id="arch-001"></a>
 ## ARCH-001. ASAP runs without a server
@@ -254,7 +255,7 @@ three-way merge is the next step if real conflicts happen.
 
 - **Date:** 2026-11-28
 - **Status:** Agreed
-- **Summary:** We chose static hosting on GitHub Pages: no cost, no server. A push to main that changes the app deploys after its checks pass.
+- **Summary:** We chose static hosting on GitHub Pages: no cost, no server. We accept the limits of a static host, such as no server-side redirects.
 
 <a id="ops-002"></a>
 ## OPS-002. ASAP uses normal URLs
@@ -262,3 +263,38 @@ three-way merge is the next step if real conflicts happen.
 - **Date:** 2026-11-28
 - **Status:** Agreed
 - **Summary:** We chose normal URLs over hash URLs. The build writes a copy of the page for each path, so GitHub Pages serves every path. We accept that copy step in the build.
+
+<a id="ops-003"></a>
+## OPS-003. A version tag deploys the site
+
+- **Date:** 2026-12-13
+- **Status:** Agreed
+- **Summary:** We chose to deploy on a version tag over a deploy on every push to main. Main is the release candidate, and each tag marks a version that went live. We accept one manual step per release.
+
+### Context and Problem Statement
+
+Each push to main deployed the site. Merges that changed only tasks or workflows deployed an unchanged app. Main had no line between work that is merged and work that is live.
+
+### Considered Options
+
+| Option | What is live | Cost |
+|---|---|---|
+| **Deploy on a version tag (chosen)** | The last tag | One tag per release |
+| Deploy on every push to main, with a path filter | The last app change on main | None, but no release step |
+| A cycle branch, merged into main with a merge commit | Main | A second long-lived branch, a merge method per branch, a second review |
+
+### Decision Outcome
+
+Chosen option: deploy on a version tag, because it gives a release step without a second branch.
+
+- Tags have the form `vMAJOR.MINOR.PATCH`, such as `v1.0.0`.
+- The developer decides when to tag.
+- A manual run of the Deploy workflow on a tag deploys that version again.
+- Release branches are not used. A fix for a version that is live while main moved on needs a new decision.
+
+#### Consequences
+
+- Good, because main can hold merged work that is not live yet.
+- Good, because the site can go back to an earlier version by a run on its tag.
+- Bad, because a merged fix is not live until the next tag.
+- Reversal: cheap. The trigger in `deploy.yml` changes back.
