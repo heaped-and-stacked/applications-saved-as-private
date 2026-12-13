@@ -134,8 +134,8 @@ The sync state holds:
 
 The local copy has changes when its content is not the content of the last sync. Drive has changes when its version differs and its content is not the content of the last sync. Drive can raise the version without a change of content. When only one side changed, Sync copies it to the other side.
 
-- **Automatic sync:** while the sign-in is valid, ASAP syncs right after each change, and when the tab is hidden. Two syncs never run at once. See [SYNC-001](../decisions.md#sync-001).
-- **Sync before a change:** a change that starts without a valid sign-in requests one and syncs first. See [SYNC-006](../decisions.md#sync-006).
+- **Automatic sync:** while the sign-in is valid, ASAP syncs right after each change, when the tab is hidden, and when it becomes visible. Two syncs never run at once. See [SYNC-001](../decisions.md#sync-001).
+- **Sync before a change:** each change syncs first. Without a valid sign-in, it requests one before. See [SYNC-006](../decisions.md#sync-006).
 - **Status:** "Synced" only after a sync in this visit. See [UX-002](../decisions.md#ux-002).
 - **Conflict:** the pop-up opens only after a user action: a click on Sync, or the start of a change. An automatic sync that finds a conflict shows the amber status. See [SYNC-005](../decisions.md#sync-005). The pop-up lists each application that is different: in one copy only, or the parts that differ (details, rounds, notes, result). For each copy it shows the number of rounds and notes, the result, and the last edit time. The user keeps one copy. A message with Undo shows. Undo puts the other copy back in this browser. The copy for Undo is kept in memory until the message closes.
 - **Account switch:** if the account is not the one from the last sync, a pop-up asks to remove or keep the local data before the sync.

@@ -28,7 +28,7 @@
 | [SYNC-003](#sync-003) | Sync keeps the content of the last sync | Agreed | We chose to keep the synced content over a hash of it. The comparison is exact, and the content is the base for a merge. We accept a second copy in browser storage. |
 | [SYNC-004](#sync-004) | A conflict ends with the user keeping one copy | Agreed | We chose to let the user keep one copy over a merge. A merge must guess when both sides changed the same text. We accept that the other copy is lost unless the user presses Undo. |
 | [SYNC-005](#sync-005) | Only a user action opens the conflict pop-up | Agreed | We chose to open the conflict pop-up only after a user action: a click on Sync, or the start of a change. An automatic sync never interrupts the user. We accept that a conflict found by an automatic sync waits for the next user action. |
-| [SYNC-006](#sync-006) | ASAP syncs before a change when it has no valid sign-in | Agreed | We chose to request a Google sign-in and sync when a change starts without a valid sign-in. The user edits the latest copy, and needs no Sync click. We accept a Google pop-up at the first change of a visit. |
+| [SYNC-006](#sync-006) | ASAP syncs before each change | Agreed | We chose to sync when a change starts, and to request a Google sign-in first when none is valid. The user edits the latest copy, and needs no Sync click. We accept a Google pop-up at the first change of a visit, and a short wait at each change. |
 
 ### UX: User experience
 
@@ -130,7 +130,7 @@ few.
 - A change is a save, a close, a delete or an Undo. No field writes the document while the user
   types.
 - Two syncs never run at the same time. A change during a sync starts one more sync after it.
-- ASAP also syncs when the tab is hidden, if a change waits.
+- ASAP also syncs when the tab is hidden, if a change waits, and when the tab becomes visible, while the sign-in is valid. Then a tab that stayed open shows changes made on another device.
 - An automatic sync never asks Google for a sign-in. [SYNC-006](#sync-006) says when ASAP asks.
 
 #### Consequences
@@ -240,11 +240,11 @@ three-way merge is the next step if real conflicts happen.
 - A conflict found by an automatic sync shows the amber status ([UX-002](#ux-002)).
 
 <a id="sync-006"></a>
-## SYNC-006. ASAP syncs before a change when it has no valid sign-in
+## SYNC-006. ASAP syncs before each change
 
 - **Date:** 2026-12-13
 - **Status:** Agreed
-- **Summary:** We chose to request a Google sign-in and sync when a change starts without a valid sign-in. The user edits the latest copy, and needs no Sync click. We accept a Google pop-up at the first change of a visit.
+- **Summary:** We chose to sync when a change starts, and to request a Google sign-in first when none is valid. The user edits the latest copy, and needs no Sync click. We accept a Google pop-up at the first change of a visit, and a short wait at each change.
 
 ### Context and Problem Statement
 
@@ -274,15 +274,15 @@ Drive before the edit.
 - A change starts with a click on Add, Edit, Close application, Reopen, Add round, a round, Add note,
   a note, or Upload.
 - Without a valid sign-in, the click requests one, then syncs, then starts the change.
+- With a valid sign-in, the click syncs without a pop-up, then starts the change. A tab that stayed open also loads changes made on another device.
 - When Drive changed and this browser did not, ASAP loads the Drive copy first.
 - When both changed, the conflict pop-up opens ([SYNC-005](#sync-005)).
 - When the sign-in or the sync fails, the change starts, and the amber status shows.
-- With a valid sign-in, the change starts at once. Automatic sync keeps Drive current.
 
 #### Consequences
 
 - Good, because "both changed" occurs only when a change did not reach Drive.
-- Bad, because the change waits about a second for the sync.
+- Bad, because each change waits for one Drive request, and about a second for a sign-in.
 - Reversal: cheap. The check before a change goes, and the Sync button stays.
 
 <a id="ux-001"></a>

@@ -50,8 +50,8 @@ export interface Sync {
   /** A sync without the user: no sign-in request, and a conflict waits for syncNow. */
   autoSync: () => Promise<AutoSyncResult>;
   /**
-   * Called when a change starts (SYNC-006). Without a valid sign-in, it asks
-   * Google for one and syncs. False when the change must not start: a conflict
+   * Called when a change starts (SYNC-006). It syncs first, and without a
+   * valid sign-in it asks Google for one. False when the change must not start: a conflict
    * or an account switch opened.
    */
   beforeChange: () => Promise<boolean>;
@@ -159,9 +159,11 @@ export function createSync(deps: Deps): Sync {
       setState(next);
     };
     window.addEventListener('storage', shared);
-    // Leaving the tab: sync now, as the tab may close.
+    // Leaving the tab: sync now, as the tab may close. Coming back: load what
+    // changed on another device meanwhile (autoSync does nothing without a valid sign-in).
     const hide = () => {
       if (document.visibilityState === 'hidden') auto.hidden();
+      else void autoSync();
     };
     document.addEventListener('visibilitychange', hide);
     return () => {
@@ -239,14 +241,15 @@ export function createSync(deps: Deps): Sync {
   async function beforeChange(): Promise<boolean> {
     if (!available || deps.readOnly() || busy()) return true;
     let current = state();
-    if (!current.account || auth!.hasToken()) return true;
+    if (!current.account) return true;
+    const signedIn = auth!.hasToken();
     const copy = local();
     const localDoc = deps.doc();
     setBusy(true);
     try {
-      // Asked first, while the click still counts as a user action for Google.
-      await auth!.token();
-      const account = await remote.account();
+      // Without a valid sign-in, ask Google first, while the click still counts as a user action.
+      if (!signedIn) await auth!.token();
+      const account = signedIn ? current.account : await remote.account();
       if (isAccountSwitch(current, account, copy)) {
         setAccountSwitch({ previous: current.owner!, next: account });
         return false;

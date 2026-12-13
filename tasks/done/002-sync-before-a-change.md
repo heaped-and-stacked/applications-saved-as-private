@@ -1,6 +1,6 @@
 # Sync before a change
 
-- **Status:** Waiting
+- **Status:** Done
 - **Feature:** [Sync](/docs/design/model.md#sync)
 - **Depends on:** [001](/tasks/done/001-automatic-sync.md)
 - **Test writer:** claude
@@ -14,7 +14,7 @@ A change starts on the latest copy and reaches Drive right after it, with no Syn
 ## Questions
 
 - [action] C9 (implementer): the developer checks the live site and a phone before the pull request merges. The agent cannot sign in, and the Google client allows no localhost origin.
-  - Done (developer): ...
+  - Done (developer): partly, see Evidence.
 
 ## Acceptance criteria
 
@@ -57,10 +57,10 @@ Plan estimate: about 150 lines.
 ## Evidence
 
 - Test approval: the tests were committed before the code, in "Acceptance tests for task 002". One task 001 test changed there: it expected "synced" at opening, which UX-002 now calls "unchecked".
-- C1 to C7: the tests above pass. `npm run verify` passes: 70 tests.
+- C1 to C7 and C10: the tests above pass. `npm run verify` passes: 73 tests.
 - C8: `startChange` in `src/data/store.tsx` calls `beforeChange()`. Call sites: Add (Home); Close application, Reopen and Edit (Application); Add round and a round's Edit (Rounds); Add note and a note's Edit (Notes). Delete is inside the Edit pop-up. Upload calls `beforeChange()` after the file is chosen, because the file chooser needs the click.
 - C8 in the dev preview: offline, Add opened the form at once. Signed in without a token, Add asked Google for a token. The pane blocked the pop-up, the form opened, and the status stayed amber.
-- C9: waits for the developer, see Questions.
+- C9, on v1.1.0-rc.1 (developer): a sign-in at Add worked, and so did signing out with the data removed, then signing in again. A closed Google pop-up let the change start with the amber status. The phone test found a gap: a tab with a valid sign-in did not check Drive, so an edit on the computer ran into a conflict with the phone's note. The task then added the check before every change and the sync on return to the tab (C1, C2, C10). Those additions were not checked on the live site.
 - Usage: about 70k tokens for planning and build, one context, a rough estimate.
 
 ## Notes
