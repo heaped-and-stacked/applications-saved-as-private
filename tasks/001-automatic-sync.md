@@ -1,6 +1,6 @@
 # Automatic sync
 
-- **Status:** Ready
+- **Status:** In progress
 - **Feature:** [Sync](/docs/design/model.md#sync)
 - **Depends on:** none
 - **Test writer:** claude
