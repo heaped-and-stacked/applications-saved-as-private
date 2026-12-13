@@ -55,6 +55,9 @@ Files: `src/data/autoSync.ts`, `src/data/google.ts`, `src/data/sync.ts`, `src/da
 
 ## Acceptance tests
 
+- [src/data/autoSync.test.ts](/src/data/autoSync.test.ts)
+- [src/data/syncController.test.ts](/src/data/syncController.test.ts)
+
 ## Evidence
 
 ## Notes
