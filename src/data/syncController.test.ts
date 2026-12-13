@@ -264,14 +264,24 @@ describe('beforeChange (task 002)', () => {
     expect(app.sync.status().kind).toBe('synced');
   });
 
-  it('C1: with a valid token, lets the change start with no Drive call', async () => {
+  it('C1: with a valid token, checks Drive without a token request, and lets the change start', async () => {
     syncedAt(documentWith('Acme'), '2026-12-13T09:00:00.000Z');
     google.valid = true;
     const app = tab(documentWith('Acme'));
     drive.calls = 0;
     expect(await app.sync.beforeChange()).toBe(true);
-    expect(drive.calls).toBe(0);
+    expect(drive.calls).toBeGreaterThan(0);
     expect(google.token).not.toHaveBeenCalled();
+  });
+
+  it('C2: with a valid token, loads a change made on another device before the change starts', async () => {
+    syncedAt(documentWith('Acme'), '2026-12-13T09:00:00.000Z');
+    google.valid = true;
+    const app = tab(documentWith('Acme'));
+    drive.file = { id: 'f1', version: '2', json: writeDocument(documentWith('Acme', 'Initech')) };
+    expect(await app.sync.beforeChange()).toBe(true);
+    flush();
+    expect(companies(app.current())).toEqual(['Acme', 'Initech']);
   });
 
   it('C2: loads a newer Drive copy before the change starts', async () => {
@@ -337,5 +347,31 @@ describe('status in a new visit (task 002)', () => {
     flush();
     expect(app.sync.status()).toEqual({ kind: 'synced', since: null });
     expect(storedState().lastSyncedAt).toBe('2026-12-13T10:00:00.000Z');
+  });
+});
+
+describe('back to the tab (task 002)', () => {
+  it('C10: with a valid token, loads a change made on another device when the tab becomes visible', async () => {
+    syncedAt(documentWith('Acme'), '2026-12-13T09:00:00.000Z');
+    google.valid = true;
+    const app = tab(documentWith('Acme'));
+    drive.file = { id: 'f1', version: '2', json: writeDocument(documentWith('Acme', 'Initech')) };
+    Object.assign(document, { visibilityState: 'visible' });
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.waitFor(() => {
+      flush();
+      expect(companies(app.current())).toEqual(['Acme', 'Initech']);
+    });
+  });
+
+  it('C10: without a valid token, makes no Drive call when the tab becomes visible', async () => {
+    syncedAt(documentWith('Acme'), '2026-12-13T09:00:00.000Z');
+    tab(documentWith('Acme'));
+    drive.calls = 0;
+    Object.assign(document, { visibilityState: 'visible' });
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(drive.calls).toBe(0);
+    expect(google.token).not.toHaveBeenCalled();
   });
 });
