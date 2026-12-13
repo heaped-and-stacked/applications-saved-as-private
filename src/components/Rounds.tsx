@@ -47,7 +47,7 @@ export default function Rounds(props: { application: Application }) {
     <section class="card">
       <div class="card-head">
         <h2>Rounds</h2>
-        <button type="button" onClick={() => setEditing('new')}>
+        <button type="button" onClick={() => data.startChange(() => setEditing('new'))}>
           Add round
         </button>
       </div>
@@ -56,13 +56,13 @@ export default function Rounds(props: { application: Application }) {
         <Show when={rounds().coming.length > 0}>
           <h3 class="rounds-head">Upcoming</h3>
           <div class="rounds">
-            <For each={rounds().coming}>{(round) => <RoundView round={round} onEdit={() => setEditing(round.id)} />}</For>
+            <For each={rounds().coming}>{(round) => <RoundView round={round} onEdit={() => data.startChange(() => setEditing(round.id))} />}</For>
           </div>
         </Show>
         <Show when={rounds().past.length > 0}>
           <h3 class="rounds-head">Past</h3>
           <div class="rounds">
-            <For each={rounds().past}>{(round) => <RoundView round={round} onEdit={() => setEditing(round.id)} />}</For>
+            <For each={rounds().past}>{(round) => <RoundView round={round} onEdit={() => data.startChange(() => setEditing(round.id))} />}</For>
           </div>
         </Show>
       </Show>

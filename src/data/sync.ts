@@ -26,9 +26,11 @@ export interface SyncState {
   syncedContent: string | null;
   /** When the local copy first changed after the last sync, as an ISO time. */
   changedSince: string | null;
+  /** When this browser last synced, as an ISO time. */
+  lastSyncedAt: string | null;
 }
 
-export const NO_SYNC: SyncState = { account: null, owner: null, fileId: null, version: null, syncedContent: null, changedSince: null };
+export const NO_SYNC: SyncState = { account: null, owner: null, fileId: null, version: null, syncedContent: null, changedSince: null, lastSyncedAt: null };
 
 export interface Local {
   /** The document as JSON, ready to upload. */

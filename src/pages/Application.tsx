@@ -101,16 +101,16 @@ function Details(props: { application: Application }) {
             <Show
               when={props.application.result}
               fallback={
-                <button type="button" onClick={() => setDialog('close')}>
+                <button type="button" onClick={() => data.startChange(() => setDialog('close'))}>
                   Close application…
                 </button>
               }
             >
-              <button type="button" onClick={reopen}>
+              <button type="button" onClick={() => data.startChange(reopen)}>
                 Reopen
               </button>
             </Show>
-            <button type="button" onClick={() => setDialog('edit')}>
+            <button type="button" onClick={() => data.startChange(() => setDialog('edit'))}>
               Edit
             </button>
           </div>

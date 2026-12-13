@@ -8,6 +8,8 @@ export default function DataMenu() {
   let input!: HTMLInputElement;
 
   async function upload(file: File) {
+    // Not from startChange: the file chooser needs the click, and Google's pop-up would use it up.
+    if (!(await data.sync.beforeChange())) return;
     try {
       const loaded = await readFile(file);
       const count = loaded.document.applications.length;

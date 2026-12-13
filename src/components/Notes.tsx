@@ -47,7 +47,7 @@ export default function Notes(props: { application: Application }) {
     <section class="card">
       <div class="card-head">
         <h2>Notes</h2>
-        <button type="button" onClick={() => setOpen('new')}>
+        <button type="button" onClick={() => data.startChange(() => setOpen('new'))}>
           Add note
         </button>
       </div>
@@ -57,7 +57,7 @@ export default function Notes(props: { application: Application }) {
             <div class="note">
               <div class="note-head">
                 <span class="muted">{note.date ? formatDay(note.date) : 'No date'}</span>
-                <button type="button" class="quiet" onClick={() => setOpen(note.id)}>
+                <button type="button" class="quiet" onClick={() => data.startChange(() => setOpen(note.id))}>
                   Edit
                 </button>
               </div>
