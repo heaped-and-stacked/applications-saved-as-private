@@ -1,7 +1,8 @@
 import { createSignal, For, Show, useContext } from 'solid-js';
 import Modal from './Modal';
 import { DataContext } from '../data/store';
-import { formatDateTime } from '../format';
+import { formatDateTime, formatTime } from '../format';
+import type { SyncStatus } from '../data/syncController';
 import type { Difference, Part, Side } from '../data/diff';
 import { RESULT_LABELS } from '../data/model';
 
@@ -37,15 +38,12 @@ export default function SyncControls() {
       >
         {(account) => (
           <>
-            <span
-              class={['storage', { synced: !sync.unsynced() }]}
-              title={sync.unsynced() ? 'This browser has changes that are not in Google Drive yet.' : `In sync with ${account()}'s Google Drive.`}
-            >
-              {sync.busy() ? 'Syncing…' : sync.unsynced() ? 'Not synced' : 'Synced'}
+            <span class={['storage', sync.status().kind]} title={statusTitle(sync.status(), account())}>
+              {statusText(sync.status())}
             </span>
             <button
               type="button"
-              class={{ primary: sync.unsynced() }}
+              class={{ primary: sync.status().kind === 'stuck' }}
               disabled={sync.busy()}
               title="Save to Google Drive, or load changes made on another device."
               onClick={() => void sync.syncNow()}
@@ -205,4 +203,17 @@ function facts(side: Side | null): string {
 
 function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? '' : 's'}`;
+}
+
+function statusText(status: SyncStatus): string {
+  if (status.kind === 'syncing') return 'Syncing…';
+  if (status.kind === 'synced') return 'Synced';
+  if (status.kind === 'stuck' && status.since) return `Not synced since ${formatTime(new Date(status.since))}`;
+  return 'Not synced';
+}
+
+function statusTitle(status: SyncStatus, account: string): string {
+  if (status.kind === 'synced') return `In sync with ${account}'s Google Drive.`;
+  if (status.kind === 'stuck') return 'This browser has changes that are not in Google Drive. Sync saves them.';
+  return 'This browser has changes that are not in Google Drive yet. They are saved there in a few seconds.';
 }

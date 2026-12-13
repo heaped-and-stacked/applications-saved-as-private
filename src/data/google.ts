@@ -56,6 +56,8 @@ export function loadGoogle(): Promise<void> {
 export interface GoogleAuth {
   /** A valid access token, asking the user to sign in when there is none. */
   token(): Promise<string>;
+  /** True while the current token is valid, without asking Google. */
+  hasToken(): boolean;
   /** Forgets the token (signing out of ASAP, not out of Google). */
   forget(): void;
 }
@@ -73,9 +75,12 @@ export function googleAuth(clientId: string): GoogleAuth {
     else waiting.resolve(result);
   }
 
+  const valid = () => current !== null && Date.now() < current.expires - MARGIN_MS;
+
   return {
+    hasToken: valid,
     async token() {
-      if (current && Date.now() < current.expires - MARGIN_MS) return current.value;
+      if (current && valid()) return current.value;
       await loadGoogle();
       client ??= window.google!.accounts.oauth2.initTokenClient({
         client_id: clientId,
