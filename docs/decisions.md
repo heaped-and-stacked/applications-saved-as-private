@@ -23,18 +23,19 @@
 
 | ID | Decision | Status | Summary |
 |---|---|---|---|
-| [SYNC-001](#sync-001) | ASAP syncs automatically while the sign-in is valid | Agreed | We chose automatic sync over a manual Sync button with a reminder. The user no longer has to remember to sync. We accept that Drive changes without a click. |
+| [SYNC-001](#sync-001) | ASAP syncs right after each change while the sign-in is valid | Agreed | We chose a sync right after each change over a sync 5 seconds after the last change. Changes are few, and each one reaches Drive before the user leaves. We accept one Drive write per change. |
 | [SYNC-002](#sync-002) | ASAP uses Drive with the drive.file permission | Agreed | We chose drive.file over wider Drive access. ASAP sees only the files it creates, and the user sees the file in their Drive. We accept that ASAP cannot read other files. |
 | [SYNC-003](#sync-003) | Sync keeps the content of the last sync | Agreed | We chose to keep the synced content over a hash of it. The comparison is exact, and the content is the base for a merge. We accept a second copy in browser storage. |
 | [SYNC-004](#sync-004) | A conflict ends with the user keeping one copy | Agreed | We chose to let the user keep one copy over a merge. A merge must guess when both sides changed the same text. We accept that the other copy is lost unless the user presses Undo. |
-| [SYNC-005](#sync-005) | A conflict found by an automatic sync waits for the Sync button | Agreed | We chose to show the conflict pop-up only after a click on Sync. An automatic sync never interrupts the user. We accept that a conflict can wait unseen until the user looks at the status. |
+| [SYNC-005](#sync-005) | Only a user action opens the conflict pop-up | Agreed | We chose to open the conflict pop-up only after a user action: a click on Sync, or the start of a change. An automatic sync never interrupts the user. We accept that a conflict found by an automatic sync waits for the next user action. |
+| [SYNC-006](#sync-006) | ASAP syncs before a change when it has no valid sign-in | Agreed | We chose to request a Google sign-in and sync when a change starts without a valid sign-in. The user edits the latest copy, and needs no Sync click. We accept a Google pop-up at the first change of a visit. |
 
 ### UX: User experience
 
 | ID | Decision | Status | Summary |
 |---|---|---|---|
 | [UX-001](#ux-001) | Only active applications have a color | Agreed | Closed applications are grey. A new application takes the first color slot that no active application uses. A color identifies one application on the screen. |
-| [UX-002](#ux-002) | An unsynced state shows as an amber status with its start time | Agreed | We chose an amber "Not synced since HH:MM" status over a reminder bar. It shows when ASAP cannot sync, without interrupting. We accept that the user can still overlook it. |
+| [UX-002](#ux-002) | The status says whether this browser matches Drive | Agreed | We chose a status that says Synced only after a sync in this visit, over a status from the last sync alone. Before that, it shows when the last sync was. We accept a status that changes after the first change of a visit. |
 
 ### OPS: Hosting
 
@@ -94,45 +95,47 @@
 - **Summary:** Screening, Technical, Offer or Other. These are the usual steps. Other is for all other rounds.
 
 <a id="sync-001"></a>
-## SYNC-001. ASAP syncs automatically while the sign-in is valid
+## SYNC-001. ASAP syncs right after each change while the sign-in is valid
 
 - **Date:** 2026-12-13
 - **Status:** Agreed
-- **Summary:** We chose automatic sync over a manual Sync button with a reminder. The user no longer has to remember to sync. We accept that Drive changes without a click.
+- **Summary:** We chose a sync right after each change over a sync 5 seconds after the last change. Changes are few, and each one reaches Drive before the user leaves. We accept one Drive write per change.
 
 ### Context and Problem Statement
 
-The first design had a manual Sync button, so the user decided when Drive changed. In daily use
-the user forgets to press it. The leave-page warning reminds them only when they close the tab.
-Google's sign-in token lasts about an hour, and a new one needs a click.
+The first design had a manual Sync button. In daily use the user forgets to press it. The user
+makes a few changes per visit, each one a save. A phone freezes a page soon after the user locks
+the screen or opens another app, so a sync that starts late may not finish.
 
 ### Decision Drivers
 
 - The user does not have to remember to sync.
+- A change reaches Drive before the user leaves, also on a phone.
 - The user is not interrupted.
-- Drive never changes without a valid sign-in.
 
 ### Considered Options
 
-| Option | No need to remember | No interruption | Valid sign-in |
+| Option | No need to remember | Reaches Drive before leaving | No interruption |
 |---|---|---|---|
-| **Automatic sync while the sign-in is valid (chosen)** | Yes, for about an hour after a click | Yes | Yes |
-| Manual Sync button with an amber status | No | Yes | Yes |
-| Manual Sync button with a reminder bar | No, but the bar reminds | No | Yes |
+| **Right after each change (chosen)** | Yes | Usually: the sync starts at the save | Yes |
+| 5 seconds after the last change | Yes | Not always: a quick lock can stop it | Yes |
+| Manual Sync button with an amber status | No | Only after a click | Yes |
+| Manual Sync button with a reminder bar | No, but the bar reminds | Only after a click | No |
 
 ### Decision Outcome
 
-Chosen option: automatic sync while the sign-in is valid, because it removes the chore. The
-manual options lost because the user must still remember, and the bar also interrupts.
+Chosen option: a sync right after each change, because it is the soonest point, and changes are
+few.
 
-- ASAP syncs about 5 seconds after the last change, and when the tab is hidden.
-- Two syncs never run at the same time.
-- ASAP never asks Google for a new sign-in without a click.
-- The Sync button stays. It renews the sign-in and resolves a conflict.
+- A change is a save, a close, a delete or an Undo. No field writes the document while the user
+  types.
+- Two syncs never run at the same time. A change during a sync starts one more sync after it.
+- ASAP also syncs when the tab is hidden, if a change waits.
+- An automatic sync never asks Google for a sign-in. [SYNC-006](#sync-006) says when ASAP asks.
 
 #### Consequences
 
-- Good, because Drive is current for most of a session without a click.
+- Good, because Drive is current after each change without a click.
 - Bad, because Drive changes without a click, which the first design avoided.
 - Reversal: cheap. The automatic triggers go, and the Sync button already exists.
 
@@ -224,11 +227,63 @@ three-way merge is the next step if real conflicts happen.
 - Reversal: medium. A merge adds about 300 lines and a test table, on top of SYNC-003.
 
 <a id="sync-005"></a>
-## SYNC-005. A conflict found by an automatic sync waits for the Sync button
+## SYNC-005. Only a user action opens the conflict pop-up
 
 - **Date:** 2026-12-13
 - **Status:** Agreed
-- **Summary:** We chose to show the conflict pop-up only after a click on Sync. An automatic sync never interrupts the user. We accept that a conflict can wait unseen until the user looks at the status.
+- **Summary:** We chose to open the conflict pop-up only after a user action: a click on Sync, or the start of a change. An automatic sync never interrupts the user. We accept that a conflict found by an automatic sync waits for the next user action.
+
+### Decision Outcome
+
+- A conflict found by a click on Sync, or by the sync before a change ([SYNC-006](#sync-006)),
+  opens the pop-up at once. The change does not start.
+- A conflict found by an automatic sync shows the amber status ([UX-002](#ux-002)).
+
+<a id="sync-006"></a>
+## SYNC-006. ASAP syncs before a change when it has no valid sign-in
+
+- **Date:** 2026-12-13
+- **Status:** Agreed
+- **Summary:** We chose to request a Google sign-in and sync when a change starts without a valid sign-in. The user edits the latest copy, and needs no Sync click. We accept a Google pop-up at the first change of a visit.
+
+### Context and Problem Statement
+
+Google's sign-in lives in the page's memory for about an hour. A new visit starts without it, and
+Google gives a new one only after a user action. The user can change data on a phone, then open
+ASAP on a computer that holds an older copy. An edit there leads to a conflict later.
+
+### Decision Drivers
+
+- The user edits the latest copy.
+- No Sync click is needed.
+- Few interruptions.
+
+### Considered Options
+
+| Option | Edits the latest copy | No Sync click | Interruption |
+|---|---|---|---|
+| **Sign in and sync when a change starts (chosen)** | Yes | Yes | A Google pop-up at the first change of a visit |
+| Sign in at the first save | No: the edit is done on the old copy | Yes | A Google pop-up at the first save of a visit |
+| One click on Sync per visit | Only after the click | No | None |
+
+### Decision Outcome
+
+Chosen option: sign in and sync when a change starts, because it is the only option that checks
+Drive before the edit.
+
+- A change starts with a click on Add, Edit, Close application, Reopen, Add round, a round, Add note,
+  a note, or Upload.
+- Without a valid sign-in, the click requests one, then syncs, then starts the change.
+- When Drive changed and this browser did not, ASAP loads the Drive copy first.
+- When both changed, the conflict pop-up opens ([SYNC-005](#sync-005)).
+- When the sign-in or the sync fails, the change starts, and the amber status shows.
+- With a valid sign-in, the change starts at once. Automatic sync keeps Drive current.
+
+#### Consequences
+
+- Good, because "both changed" occurs only when a change did not reach Drive.
+- Bad, because the change waits about a second for the sync.
+- Reversal: cheap. The check before a change goes, and the Sync button stays.
 
 <a id="ux-001"></a>
 ## UX-001. Only active applications have a color
@@ -238,17 +293,36 @@ three-way merge is the next step if real conflicts happen.
 - **Summary:** Closed applications are grey. A new application takes the first color slot that no active application uses. A color identifies one application on the screen.
 
 <a id="ux-002"></a>
-## UX-002. An unsynced state shows as an amber status with its start time
+## UX-002. The status says whether this browser matches Drive
 
 - **Date:** 2026-12-13
 - **Status:** Agreed
-- **Summary:** We chose an amber "Not synced since HH:MM" status over a reminder bar. It shows when ASAP cannot sync, without interrupting. We accept that the user can still overlook it.
+- **Summary:** We chose a status that says Synced only after a sync in this visit, over a status from the last sync alone. Before that, it shows when the last sync was. We accept a status that changes after the first change of a visit.
+
+### Context and Problem Statement
+
+A new visit starts without a sign-in, so ASAP cannot know whether Drive changed since the last
+sync. A green "Synced" then claims more than ASAP knows. When ASAP cannot sync, the user must see
+it without an interruption.
+
+### Considered Options
+
+| Option | True at the start of a visit | Shows when ASAP cannot sync |
+|---|---|---|
+| **Synced after a sync in this visit, an amber status when stuck (chosen)** | Yes | Yes, without an interruption |
+| Synced from the last sync alone | No | Yes |
+| A reminder bar | Yes | Yes, but it interrupts |
 
 ### Decision Outcome
 
-- The amber status shows when the sign-in has expired, when Drive cannot be reached, or after a conflict.
-- Nothing else interrupts the user.
-- The leave-page warning stays.
+- Before a sync in this visit, without local changes: "Last synced" with the time, in a neutral
+  color.
+- After a sync in this visit, without local changes: "Synced", in green.
+- While a sync is due or runs: "Not synced" or "Syncing…", in a neutral color.
+- When a sync or a sign-in failed, after a conflict, or with changes and no valid sign-in:
+  "Not synced since" with the time of the first change, or of the last sync, in amber.
+- A time from another day shows its date too.
+- The leave-page warning stays. Browsers show it only after a click in the tab.
 
 <a id="ops-001"></a>
 ## OPS-001. ASAP is hosted on GitHub Pages
