@@ -18,12 +18,25 @@ I initially hosted it on Render with a free Postgres instance, but then I asked 
 I heard Solid 2.0 came out recently, so I decided to give it a try and rework the app with it: a static web page that manages this data and
 syncs it through the Google account you sign in with.
 
+## Objectives
+
+- Record one person's job applications: details, rounds with debriefs, notes, and how each one ended.
+- Show what comes next: the upcoming rounds, and where each active application stands.
+- Keep the data with its owner: one file, in the browser and, optionally, in the owner's Google Drive.
+
+## Out of scope
+
+- Accounts, servers, or copies of the data outside the browser and the owner's Drive.
+- Shared documents, or work by more than one person.
+- Advice, scores, or reminders outside the app.
+- Search or import of job listings from job sites.
+
 ## What it does
 
 - **Applications**: company, role, location, work mode, applied date, link, the job listing as pasted (links expire), and custom fields when you need them, like a salary.
 - **Rounds**: screening, technical, offer, or other, with a date and time. After a round, a debrief: how it felt, how hard it was, what was asked and what you answered.
 - **Notes**: short, dated notes per application. How it started, what to prepare, anything to remember.
-- **Home**: active applications ordered by last activity, a calendar of rounds by week or month, and a short summary on top. Each application has its own color everywhere.
+- **Home**: active applications ordered by last activity, an Upcoming filter, a search over all applications, and a calendar of rounds by week or month. Each application has its own color everywhere.
 - **Closing**: when an application ends, close it as hired, rejected, withdrew, no reply, or position closed (the role was filled or pulled). It moves out of the way.
 - **Your data, as a file**: download everything as one JSON file, and upload it back. This also imports exports from Job Hunt Command Center.
 - **Light and dark**, following your system setting.
@@ -68,6 +81,16 @@ The data format is versioned. New fields are only added, never renamed, and fiel
 ## Google Drive sync setup
 
 Drive sync needs an OAuth client ID from Google Cloud: a web client, with the Drive API enabled and only the `drive.file` scope. Add your site's address to the client's authorized JavaScript origins. Put the client ID in `googleClientId` in `src/site.ts`. The client ID is not a secret, but it works only from the origins set in Google Cloud, so a copy of ASAP on another address needs its own client ID. Without a client ID, the Sign in button stays disabled and the app works offline.
+
+## Documents
+
+- [AGENTS.md](AGENTS.md): how to build, test and work on ASAP, for people and coding agents.
+- [docs/decisions.md](docs/decisions.md): what was decided, and why.
+- [docs/design/product.md](docs/design/product.md): users and principles.
+- [docs/design/model.md](docs/design/model.md): fields, states, derived values and sync.
+- [docs/design/flows.md](docs/design/flows.md): screens and flows.
+
+ASAP follows [SoloAgenticDev](https://github.com/hapreanmanuel/SoloAgenticDev), a workflow for one developer working with coding agents. Work is planned in [tasks/](tasks/).
 
 ## Deployment
 
