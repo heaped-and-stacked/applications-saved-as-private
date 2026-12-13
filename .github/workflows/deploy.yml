@@ -1,12 +1,12 @@
-# Builds ASAP and publishes it to GitHub Pages on every push to main.
-# In the repository settings, Pages → Source must be "GitHub Actions".
+# Builds ASAP and publishes it to GitHub Pages when a version tag is pushed (OPS-003).
+# A manual run on a tag deploys that version again.
+# In the repository settings, Pages → Source must be "GitHub Actions", and the
+# github-pages environment must allow tags matching v*.
 name: Deploy
 
 on:
   push:
-    branches: [main]
-    # Changes to documents only don't change the site.
-    paths-ignore: ['docs/**', '*.md']
+    tags: ['v*']
   workflow_dispatch:
 
 permissions:
