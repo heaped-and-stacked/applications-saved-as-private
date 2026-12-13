@@ -1,5 +1,5 @@
-## Not in a cycle
+## Cycle 1
 
-001-automatic-sync-timing.md
-002-automatic-sync-in-the-app.md
-003-not-synced-since-status.md
+- **Goal:** Changes reach Drive without a click while the sign-in is valid.
+
+001-automatic-sync.md
