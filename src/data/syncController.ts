@@ -1,6 +1,7 @@
 // Connects the sync logic (sync.ts) to the app: who is signed in, whether the
 // local copy has changes Drive doesn't have, and what to ask on a conflict.
-import { createMemo, createSignal, onSettled } from 'solid-js';
+import { createEffect, createMemo, createSignal, onSettled } from 'solid-js';
+import { createAutoSync } from './autoSync';
 import { canonicalJson, emptyDocument, readDocument, writeDocument } from './document';
 import { googleAuth, loadGoogle } from './google';
 import { differences, type Difference } from './diff';
@@ -25,6 +26,18 @@ export interface AccountSwitch {
   next: string;
 }
 
+/** What an automatic sync did. */
+export type AutoSyncResult = 'synced' | 'skipped' | 'conflict' | 'failed';
+
+/**
+ * Where the data stands. 'pending': an automatic sync is due. 'stuck': ASAP
+ * cannot sync without the user, and since is when the local copy first changed.
+ */
+export interface SyncStatus {
+  kind: 'offline' | 'synced' | 'syncing' | 'pending' | 'stuck';
+  since: string | null;
+}
+
 export interface Sync {
   /** False until a Google client ID is set (see site.ts). */
   available: boolean;
@@ -40,6 +53,9 @@ export interface Sync {
   cancelAccountSwitch: () => void;
   signIn: () => Promise<void>;
   syncNow: () => Promise<void>;
+  /** A sync without the user: no sign-in request, and a conflict waits for syncNow. */
+  autoSync: () => Promise<AutoSyncResult>;
+  status: () => SyncStatus;
   resolve: (keep: 'local' | 'remote') => Promise<void>;
   cancelConflict: () => void;
   signOut: (removeLocal: boolean) => void;
@@ -81,6 +97,8 @@ export function createSync(deps: Deps): Sync {
   const [busy, setBusy] = createSignal(false);
   const [conflict, setConflict] = createSignal<Conflict | null>(null);
   const [accountSwitch, setAccountSwitch] = createSignal<AccountSwitch | null>(null);
+  /** True after an automatic sync found a conflict or failed, until a sync succeeds. */
+  const [stuck, setStuck] = createSignal(false);
 
   const localContent = createMemo(() => contentOf(deps.doc()));
   const empty = createMemo(() => deps.doc().applications.length === 0);
@@ -98,6 +116,23 @@ export function createSync(deps: Deps): Sync {
   // Values are read here, in event handlers, not in tracking scopes.
   const local = (): Local => ({ json: deps.json(), content: localContent(), empty: empty() });
 
+  const auto = createAutoSync({ canSync: () => !busy(), sync: async () => void (await autoSync()) });
+
+  // Remember when the local copy first changed after the last sync, in the shared state.
+  createEffect(
+    () => ({ pending: unsynced(), current: state() }),
+    ({ pending, current }) => {
+      if (pending && current.changedSince === null) save({ ...current, changedSince: new Date().toISOString() });
+    },
+  );
+  // Each change waits for an automatic sync.
+  createEffect(
+    () => ({ content: localContent(), pending: unsynced() }),
+    ({ pending }) => {
+      if (pending) auto.changed();
+    },
+  );
+
   onSettled(() => {
     if (available && state().account) void loadGoogle().catch(() => {});
     // The browser's own "Leave site?" warning, while Drive is missing changes.
@@ -110,9 +145,16 @@ export function createSync(deps: Deps): Sync {
       if (event.key === KEY) setState(parseState(event.newValue));
     };
     window.addEventListener('storage', shared);
+    // Leaving the tab: sync now, as the tab may close.
+    const hide = () => {
+      if (document.visibilityState === 'hidden') auto.hidden();
+    };
+    document.addEventListener('visibilitychange', hide);
     return () => {
       window.removeEventListener('beforeunload', warn);
       window.removeEventListener('storage', shared);
+      document.removeEventListener('visibilitychange', hide);
+      auto.dispose();
     };
   });
 
@@ -153,6 +195,34 @@ export function createSync(deps: Deps): Sync {
     });
   }
 
+  async function autoSync(): Promise<AutoSyncResult> {
+    const current = state();
+    if (!available || deps.readOnly() || !current.account || !auth!.hasToken() || busy()) return 'skipped';
+    const copy = local();
+    setBusy(true);
+    try {
+      const result = await sync(remote, current, copy, contentOfJson);
+      // A conflict waits for the Sync button (SYNC-005).
+      if (result.outcome.kind === 'conflict') {
+        setStuck(true);
+        return 'conflict';
+      }
+      if (result.outcome.kind === 'downloaded') {
+        deps.replace(result.outcome.json);
+        deps.notify('Loaded the latest data from Google Drive.');
+      }
+      save({ ...result.state, owner: current.account });
+      setStuck(false);
+      return 'synced';
+    } catch {
+      // The status shows it (UX-002): no notice.
+      setStuck(true);
+      return 'failed';
+    } finally {
+      setBusy(false);
+    }
+  }
+
   /** One sync for `account`, from the given state and local copy. */
   async function syncAs(account: string, current: SyncState, copy: Local, localDoc: AsapDocument) {
     const result = await sync(remote, current, copy, contentOfJson);
@@ -172,6 +242,7 @@ export function createSync(deps: Deps): Sync {
       deps.notify('Loaded the latest data from Google Drive.');
     }
     save({ ...result.state, owner: account });
+    setStuck(false);
   }
 
   return {
@@ -197,6 +268,15 @@ export function createSync(deps: Deps): Sync {
     cancelAccountSwitch: () => setAccountSwitch(null),
     signIn: syncNow,
     syncNow,
+    autoSync,
+    status() {
+      const current = state();
+      if (!current.account) return { kind: 'offline', since: null };
+      if (busy()) return { kind: 'syncing', since: null };
+      if (!unsynced()) return { kind: 'synced', since: null };
+      if (stuck() || !auth?.hasToken()) return { kind: 'stuck', since: current.changedSince };
+      return { kind: 'pending', since: null };
+    },
     async resolve(keep) {
       const open = conflict();
       if (!open) return;
@@ -213,6 +293,7 @@ export function createSync(deps: Deps): Sync {
           save({ ...keepRemote(current, open.file, contentOfJson(open.json)), owner: current.account });
         }
         setConflict(null);
+        setStuck(false);
       });
     },
     cancelConflict: () => setConflict(null),

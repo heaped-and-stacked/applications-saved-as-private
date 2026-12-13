@@ -24,9 +24,11 @@ export interface SyncState {
    * with the content now, it tells whether a side changed since.
    */
   syncedContent: string | null;
+  /** When the local copy first changed after the last sync, as an ISO time. */
+  changedSince: string | null;
 }
 
-export const NO_SYNC: SyncState = { account: null, owner: null, fileId: null, version: null, syncedContent: null };
+export const NO_SYNC: SyncState = { account: null, owner: null, fileId: null, version: null, syncedContent: null, changedSince: null };
 
 export interface Local {
   /** The document as JSON, ready to upload. */
@@ -106,6 +108,6 @@ export function keepRemote(state: SyncState, file: RemoteFile, remoteContent: st
 }
 
 function synced(state: SyncState, file: RemoteFile, content: string): SyncState {
-  return { ...state, fileId: file.id, version: file.version, syncedContent: content };
+  return { ...state, fileId: file.id, version: file.version, syncedContent: content, changedSince: null };
 }
 
