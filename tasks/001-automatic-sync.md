@@ -1,6 +1,6 @@
 # Automatic sync
 
-- **Status:** In progress
+- **Status:** Review
 - **Feature:** [Sync](/docs/design/model.md#sync)
 - **Depends on:** none
 - **Test writer:** claude
@@ -17,6 +17,9 @@ ASAP syncs automatically while the Google sign-in is valid, and shows an amber s
   - Context: the status sits in the top bar next to the Sync button. It must stand out from "Not synced" without looking like an error.
   - Options: an amber text color only, or an amber background like the "Offline mode" badge.
   - Proposal: the amber background of the "Offline mode" badge, which the top bar already uses.
+  - Default (implementer): the proposal. "Not synced" while a sync is due changed to a neutral grey, so only the stuck state is amber. The Sync button is highlighted only in the stuck state.
+- [action] C9 (implementer): sign in with Google in the dev preview or on the site, make a change, and look at Drive about 5 seconds later. The agent cannot sign in.
+  - Done (developer): ...
 
 ## Acceptance criteria
 
@@ -59,6 +62,12 @@ Files: `src/data/autoSync.ts`, `src/data/google.ts`, `src/data/sync.ts`, `src/da
 - [src/data/syncController.test.ts](/src/data/syncController.test.ts)
 
 ## Evidence
+
+- Test approval: the tests were committed before the code, in "Acceptance tests for task 001". The same agent wrote both, as the experiment asks.
+- C1 to C8: 17 tests in the two files above pass. `npm run verify` passes: 59 tests.
+- C7 screen: in the dev preview, with a sync state that has an account and no token, the top bar shows "Not synced since 11:42" in amber, in the dark and light themes. No console errors.
+- C9: waits for the developer, see Questions.
+- Usage: one session for both roles, about 60k tokens for the build, a rough estimate. No cold start: the code and decisions were already in context.
 
 ## Notes
 
