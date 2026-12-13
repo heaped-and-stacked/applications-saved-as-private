@@ -362,6 +362,8 @@ Each push to main deployed the site. Merges that changed only tasks or workflows
 Chosen option: deploy on a version tag, because it gives a release step without a second branch.
 
 - Tags have the form `vMAJOR.MINOR.PATCH`, such as `v1.0.0`.
+- MINOR goes up for a change the user notices in use, such as a new behavior or a new state on screen. PATCH goes up for a fix that makes the app do what it already promised.
+- A release candidate is a tag such as `v1.1.0-rc.1` on a pull request's branch. It deploys the branch for a live check before the merge. The tag is deleted after the release.
 - The developer decides when to tag.
 - A manual run of the Deploy workflow on a tag deploys that version again.
 - Release branches are not used. A fix for a version that is live while main moved on needs a new decision.
