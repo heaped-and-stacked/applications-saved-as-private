@@ -88,7 +88,7 @@ export default function Home() {
             onInput={(event) => setQuery(event.currentTarget.value)}
             onKeyDown={(event) => event.key === 'Escape' && setQuery('')}
           />
-          <button type="button" class="primary small" onClick={() => setAdding(true)}>
+          <button type="button" class="primary small" onClick={() => data.startChange(() => setAdding(true))}>
             + Add
           </button>
         </div>

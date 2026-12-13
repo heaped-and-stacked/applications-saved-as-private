@@ -1,8 +1,8 @@
 import { createSignal, For, Show, useContext } from 'solid-js';
 import Modal from './Modal';
 import { DataContext } from '../data/store';
-import { formatDateTime, formatTime } from '../format';
-import type { SyncStatus } from '../data/syncController';
+import { formatDateTime } from '../format';
+import { statusText, type SyncStatus } from '../data/syncStatus';
 import type { Difference, Part, Side } from '../data/diff';
 import { RESULT_LABELS } from '../data/model';
 
@@ -39,7 +39,7 @@ export default function SyncControls() {
         {(account) => (
           <>
             <span class={['storage', sync.status().kind]} title={statusTitle(sync.status(), account())}>
-              {statusText(sync.status())}
+              {statusText(sync.status(), new Date())}
             </span>
             <button
               type="button"
@@ -205,15 +205,9 @@ function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? '' : 's'}`;
 }
 
-function statusText(status: SyncStatus): string {
-  if (status.kind === 'syncing') return 'Syncing…';
-  if (status.kind === 'synced') return 'Synced';
-  if (status.kind === 'stuck' && status.since) return `Not synced since ${formatTime(new Date(status.since))}`;
-  return 'Not synced';
-}
-
 function statusTitle(status: SyncStatus, account: string): string {
   if (status.kind === 'synced') return `In sync with ${account}'s Google Drive.`;
-  if (status.kind === 'stuck') return 'This browser has changes that are not in Google Drive. Sync saves them.';
+  if (status.kind === 'stuck') return 'Google Drive may not have all of this browser\'s data. Sync checks it.';
+  if (status.kind === 'unchecked') return 'Google Drive is checked at the next change, or with Sync.';
   return 'This browser has changes that are not in Google Drive yet. They are saved there in a few seconds.';
 }

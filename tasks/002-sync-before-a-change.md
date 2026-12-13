@@ -1,6 +1,6 @@
 # Sync before a change
 
-- **Status:** In progress
+- **Status:** Waiting
 - **Feature:** [Sync](/docs/design/model.md#sync)
 - **Depends on:** [001](/tasks/done/001-automatic-sync.md)
 - **Test writer:** claude
@@ -54,6 +54,13 @@ Plan estimate: about 150 lines.
 - [src/data/syncStatus.test.ts](/src/data/syncStatus.test.ts)
 
 ## Evidence
+
+- Test approval: the tests were committed before the code, in "Acceptance tests for task 002". One task 001 test changed there: it expected "synced" at opening, which UX-002 now calls "unchecked".
+- C1 to C7: the tests above pass. `npm run verify` passes: 70 tests.
+- C8: `startChange` in `src/data/store.tsx` calls `beforeChange()`. Call sites: Add (Home); Close application, Reopen and Edit (Application); Add round and a round's Edit (Rounds); Add note and a note's Edit (Notes). Delete is inside the Edit pop-up. Upload calls `beforeChange()` after the file is chosen, because the file chooser needs the click.
+- C8 in the dev preview: offline, Add opened the form at once. Signed in without a token, Add asked Google for a token. The pane blocked the pop-up, the form opened, and the status stayed amber.
+- C9: waits for the developer, see Questions.
+- Usage: about 70k tokens for planning and build, one context, a rough estimate.
 
 ## Notes
 

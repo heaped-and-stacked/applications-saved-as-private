@@ -2,6 +2,9 @@
 // local copy has changes Drive doesn't have, and what to ask on a conflict.
 import { createEffect, createMemo, createSignal, onSettled } from 'solid-js';
 import { createAutoSync } from './autoSync';
+import type { SyncStatus } from './syncStatus';
+
+export type { SyncStatus } from './syncStatus';
 import { canonicalJson, emptyDocument, readDocument, writeDocument } from './document';
 import { googleAuth, loadGoogle } from './google';
 import { differences, type Difference } from './diff';
@@ -29,15 +32,6 @@ export interface AccountSwitch {
 /** What an automatic sync did. */
 export type AutoSyncResult = 'synced' | 'skipped' | 'conflict' | 'failed';
 
-/**
- * Where the data stands. 'pending': an automatic sync is due. 'stuck': ASAP
- * cannot sync without the user, and since is when the local copy first changed.
- */
-export interface SyncStatus {
-  kind: 'offline' | 'synced' | 'syncing' | 'pending' | 'stuck';
-  since: string | null;
-}
-
 export interface Sync {
   /** False until a Google client ID is set (see site.ts). */
   available: boolean;
@@ -55,6 +49,12 @@ export interface Sync {
   syncNow: () => Promise<void>;
   /** A sync without the user: no sign-in request, and a conflict waits for syncNow. */
   autoSync: () => Promise<AutoSyncResult>;
+  /**
+   * Called when a change starts (SYNC-006). Without a valid sign-in, it asks
+   * Google for one and syncs. False when the change must not start: a conflict
+   * or an account switch opened.
+   */
+  beforeChange: () => Promise<boolean>;
   status: () => SyncStatus;
   resolve: (keep: 'local' | 'remote') => Promise<void>;
   cancelConflict: () => void;
@@ -99,6 +99,8 @@ export function createSync(deps: Deps): Sync {
   const [accountSwitch, setAccountSwitch] = createSignal<AccountSwitch | null>(null);
   /** True after an automatic sync found a conflict or failed, until a sync succeeds. */
   const [stuck, setStuck] = createSignal(false);
+  /** True once this tab, or another one, synced in this visit: then "Synced" is a checked fact. */
+  const [checked, setChecked] = createSignal(false);
 
   const localContent = createMemo(() => contentOf(deps.doc()));
   const empty = createMemo(() => deps.doc().applications.length === 0);
@@ -116,7 +118,15 @@ export function createSync(deps: Deps): Sync {
   // Values are read here, in event handlers, not in tracking scopes.
   const local = (): Local => ({ json: deps.json(), content: localContent(), empty: empty() });
 
-  const auto = createAutoSync({ canSync: () => !busy(), sync: async () => void (await autoSync()) });
+  /** Saves the state after a successful sync. */
+  function saveSynced(next: SyncState) {
+    save({ ...next, lastSyncedAt: new Date().toISOString() });
+    setChecked(true);
+    setStuck(false);
+  }
+
+  // A sync right after each change (SYNC-001).
+  const auto = createAutoSync({ canSync: () => !busy(), sync: async () => void (await autoSync()), delayMs: 0 });
 
   // Remember when the local copy first changed after the last sync, in the shared state.
   createEffect(
@@ -142,7 +152,11 @@ export function createSync(deps: Deps): Sync {
     window.addEventListener('beforeunload', warn);
     // Another tab synced or signed out: all tabs show the same state.
     const shared = (event: StorageEvent) => {
-      if (event.key === KEY) setState(parseState(event.newValue));
+      if (event.key !== KEY) return;
+      const next = parseState(event.newValue);
+      // Another tab synced: this browser's data matches Drive too.
+      if (next.lastSyncedAt !== null && next.lastSyncedAt !== state().lastSyncedAt) setChecked(true);
+      setState(next);
     };
     window.addEventListener('storage', shared);
     // Leaving the tab: sync now, as the tab may close.
@@ -211,8 +225,7 @@ export function createSync(deps: Deps): Sync {
         deps.replace(result.outcome.json);
         deps.notify('Loaded the latest data from Google Drive.');
       }
-      save({ ...result.state, owner: current.account });
-      setStuck(false);
+      saveSynced({ ...result.state, owner: current.account });
       return 'synced';
     } catch {
       // The status shows it (UX-002): no notice.
@@ -223,8 +236,37 @@ export function createSync(deps: Deps): Sync {
     }
   }
 
-  /** One sync for `account`, from the given state and local copy. */
-  async function syncAs(account: string, current: SyncState, copy: Local, localDoc: AsapDocument) {
+  async function beforeChange(): Promise<boolean> {
+    if (!available || deps.readOnly() || busy()) return true;
+    let current = state();
+    if (!current.account || auth!.hasToken()) return true;
+    const copy = local();
+    const localDoc = deps.doc();
+    setBusy(true);
+    try {
+      // Asked first, while the click still counts as a user action for Google.
+      await auth!.token();
+      const account = await remote.account();
+      if (isAccountSwitch(current, account, copy)) {
+        setAccountSwitch({ previous: current.owner!, next: account });
+        return false;
+      }
+      if (current.account !== account) {
+        current = { ...NO_SYNC, account, owner: current.owner };
+        save(current);
+      }
+      return await syncAs(account, current, copy, localDoc);
+    } catch {
+      // The change starts anyway; the status shows that Drive was not checked (UX-002).
+      setStuck(true);
+      return true;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** One sync for `account`, from the given state and local copy. False on a conflict. */
+  async function syncAs(account: string, current: SyncState, copy: Local, localDoc: AsapDocument): Promise<boolean> {
     const result = await sync(remote, current, copy, contentOfJson);
     const outcome = result.outcome;
     if (outcome.kind === 'conflict') {
@@ -235,14 +277,14 @@ export function createSync(deps: Deps): Sync {
         savedAt: remoteDoc.savedAt,
         differences: differences(localDoc, remoteDoc),
       });
-      return;
+      return false;
     }
     if (outcome.kind === 'downloaded') {
       deps.replace(outcome.json);
       deps.notify('Loaded the latest data from Google Drive.');
     }
-    save({ ...result.state, owner: account });
-    setStuck(false);
+    saveSynced({ ...result.state, owner: account });
+    return true;
   }
 
   return {
@@ -263,19 +305,24 @@ export function createSync(deps: Deps): Sync {
       if (choice === 'remove') deps.clear();
       const fresh: SyncState = { ...NO_SYNC, account: open.next, owner: open.next };
       save(fresh);
-      await run(() => syncAs(open.next, fresh, copy, localDoc));
+      await run(async () => void (await syncAs(open.next, fresh, copy, localDoc)));
     },
     cancelAccountSwitch: () => setAccountSwitch(null),
     signIn: syncNow,
     syncNow,
     autoSync,
+    beforeChange,
     status() {
       const current = state();
       if (!current.account) return { kind: 'offline', since: null };
       if (busy()) return { kind: 'syncing', since: null };
-      if (!unsynced()) return { kind: 'synced', since: null };
-      if (stuck() || !auth?.hasToken()) return { kind: 'stuck', since: current.changedSince };
-      return { kind: 'pending', since: null };
+      if (unsynced()) {
+        if (stuck() || !auth?.hasToken()) return { kind: 'stuck', since: current.changedSince ?? current.lastSyncedAt };
+        return { kind: 'pending', since: null };
+      }
+      if (stuck()) return { kind: 'stuck', since: current.lastSyncedAt };
+      if (!checked()) return { kind: 'unchecked', since: current.lastSyncedAt };
+      return { kind: 'synced', since: null };
     },
     async resolve(keep) {
       const open = conflict();
@@ -284,16 +331,15 @@ export function createSync(deps: Deps): Sync {
       const copy = local();
       await run(async () => {
         if (keep === 'local') {
-          save({ ...(await keepLocal(remote, current, open.file, copy)), owner: current.account });
+          saveSynced({ ...(await keepLocal(remote, current, open.file, copy)), owner: current.account });
           deps.offerUndo(open.json, "Kept this browser's data. It replaced the copy in Google Drive.");
         } else {
           deps.withUndo("Loaded the data from Google Drive. It replaced this browser's copy.", () =>
             deps.replace(open.json),
           );
-          save({ ...keepRemote(current, open.file, contentOfJson(open.json)), owner: current.account });
+          saveSynced({ ...keepRemote(current, open.file, contentOfJson(open.json)), owner: current.account });
         }
         setConflict(null);
-        setStuck(false);
       });
     },
     cancelConflict: () => setConflict(null),

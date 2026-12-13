@@ -36,6 +36,8 @@ export interface Data {
   updateApplication: (id: string, change: (application: Application) => void) => void;
   /** Google Drive sync: sign-in, the Sync button, conflicts. */
   sync: Sync;
+  /** Starts a change from a click: first syncs if needed (SYNC-006), then runs `open`. */
+  startChange: (open: () => void) => void;
   /** Swaps the whole document, as after uploading a file. */
   replace: (loaded: Loaded) => void;
 }
@@ -150,6 +152,11 @@ export function DataProvider(props: ParentProps) {
       clear: () => replace({ document: emptyDocument(), readOnly: false, converted: false }),
       notify: setNotice,
     }),
+    startChange(open) {
+      void data.sync.beforeChange().then((ok) => {
+        if (ok) open();
+      });
+    },
   };
 
   return <DataContext value={data}>{props.children}</DataContext>;
