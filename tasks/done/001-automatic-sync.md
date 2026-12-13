@@ -1,6 +1,6 @@
 # Automatic sync
 
-- **Status:** Review
+- **Status:** Done
 - **Feature:** [Sync](/docs/design/model.md#sync)
 - **Depends on:** none
 - **Test writer:** claude
@@ -66,7 +66,7 @@ Files: `src/data/autoSync.ts`, `src/data/google.ts`, `src/data/sync.ts`, `src/da
 - Test approval: the tests were committed before the code, in "Acceptance tests for task 001". The same agent wrote both, as the experiment asks.
 - C1 to C8: 17 tests in the two files above pass. `npm run verify` passes: 59 tests.
 - C7 screen: in the dev preview, with a sync state that has an account and no token, the top bar shows "Not synced since 11:42" in amber, in the dark and light themes. No console errors.
-- C9: waits for the developer, see Questions.
+- C9: not recorded. The developer merged the pull request before the check. Automatic sync is live since v1.0.0.
 - Usage: one session for both roles, about 60k tokens for the build, a rough estimate. No cold start: the code and decisions were already in context.
 
 ## Notes
